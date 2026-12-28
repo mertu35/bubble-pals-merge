@@ -1,0 +1,262 @@
+// Oyun kuralları: bölüm başlatma, bırakma, birleşme, kazanma/kaybetme, zaman akışı, butonlar
+
+import { W, H, FULL_W, HOVER_Y, SUBSTEPS, DANGER_TIME, COMBO_TIME, HINT_AFTER, HINT_LATE, DROP_GAP, HELP_STEP, HELP_MAX, STAR_AT, starX } from './config.js';
+import { STAGES, worldOf, pegAt } from './data.js';
+import { S, useWorld } from './state.js';
+import { step } from './physics.js';
+import { sfx, animalSound } from './audio.js';
+import { writeSave, totalStars, allDone } from './save.js';
+import { focusScroll, updateMap, pathX, nodeY, WALK_WAIT, WALK_TIME } from './map.js';
+import { YT } from './sdk.js';
+
+function randLevel() {
+  const p = S.stage.pool;
+  return p[Math.floor(Math.random() * p.length)];
+}
+export function startStage(i) {
+  S.walk = null; S.opened = -1;
+  S.stageIdx = i; S.stage = STAGES[i]; useWorld(worldOf(i));
+  const k = S.stage.k || 1;                    // hayvan büyüklüğü: büyüdükçe kap daha çabuk dolar
+  if (k !== 1) S.LEVELS = S.LEVELS.map((l) => ({ ...l, r: l.r * k }));
+  const w = S.stage.w || FULL_W;
+  S.BOX = { l: W / 2 - w / 2, r: W / 2 + w / 2, t: 160, b: 600 };
+  S.bodies = []; S.particles = [];
+  S.prog = S.stage.goals.map(() => 0); S.heard = new Set(S.stage.items.map((g) => g.L));
+  S.cages = (S.stage.cages || []).map((c) => ({ ...c, r: S.LEVELS[c.L].r + 6, done: false }));
+  S.stage.items.forEach((g, k) => setTimeout(() => { if (S.state === 'play' && S.stageIdx === i) animalSound(g.L, 0.8); }, 250 + k * 700));  // hedefi sesle de tanıt
+  S.dropCount = 0; S.made = 0; S.started = false; S.dangerT = 0; S.cooldown = 0.3;
+  if (S.helpStage !== i) { S.helpStage = i; S.help = 0; }
+  S.stageTime = S.stage.time * (1 + HELP_STEP * S.help);   // kaybedip tekrar deneyene ek süre
+  S.combo = 0; S.comboT = 0; S.floats = []; S.idleT = 0; S.hint = null; S.costFx = null;
+  S.timeLeft = S.stageTime; S.lastTick = 0; S.introT = 0; S.starLost = [false, false]; S.starFx = []; S.pegT = 0;
+  S.cur = randLevel(); S.next = randLevel(); S.aimX = W / 2;
+  S.state = 'play';
+}
+export function toMap() { S.state = 'map'; S.overT = 0; S.particles = []; S.floats = []; S.mapVel = 0;
+  S.mapScroll = focusScroll(S.stageIdx); S.mapGoal = null;      // az önce oynanan bölümün yanında aç
+  if (S.opened >= 0) { S.walk = { from: S.opened, t: 0 }; S.mapGoal = focusScroll(S.opened + 1); }
+  S.opened = -1;
+}
+
+// Son bölüm de geçildi: oyunun bittiğini açıkça söyleyen kutlama ekranı
+export function toEnd() { S.state = 'end'; S.overT = 0; S.particles = []; S.floats = []; confetti(); sfx.goal(); }
+
+export function clampX(x, L) {
+  const r = S.LEVELS[L].r;
+  return Math.max(S.BOX.l + r, Math.min(S.BOX.r - r, x));
+}
+export function drop() {
+  if (S.state !== 'play' || S.cooldown > 0) return;
+  // gözle görülmeyen minik sapma: kusursuz üst üste dizilmeyi engeller
+  const jitter = (Math.random() - 0.5) * 1.5;
+  S.bodies.push({ x: clampX(S.aimX, S.cur) + jitter, y: HOVER_Y, vx: 0, vy: 0, a: 0, w: 0, L: S.cur, r: S.LEVELS[S.cur].r, age: 0, dead: false, sq: 0, sv: 0, ph: Math.random() * 3.4 });
+  S.dropCount++; S.started = true; S.introT = 99; S.idleT = 0; S.hint = null;
+  if (S.stage.cost) { S.costFx = { from: S.timeLeft, t: 0 }; S.timeLeft -= S.stage.cost; }   // her atış süreden bir parça yer
+  S.cur = S.next; S.next = randLevel();
+  S.cooldown = DROP_GAP;
+  sfx.drop();
+}
+function burst(x, y, color, n, speed) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = speed * (0.4 + Math.random() * 0.8);
+    S.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, life: 0.7 + Math.random() * 0.4,
+      t: 0, c: Math.random() < 0.4 ? '#FFFFFF' : color, s: 3 + Math.random() * 4 });
+  }
+}
+function confetti() {
+  const cols = ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#C77DFF'];
+  for (let i = 0; i < 90; i++) {
+    S.particles.push({ x: Math.random() * W, y: -10 - Math.random() * 80, vx: (Math.random() - 0.5) * 120,
+      vy: 100 + Math.random() * 150, life: 2.2 + Math.random(), t: 0,
+      c: cols[i % cols.length], s: 4 + Math.random() * 4 });
+  }
+}
+
+// Art arda birleşmeler: sadece kutlama, süreye ya da yıldıza etkisi yok
+function addCombo(x, y) {
+  S.combo = S.comboT > 0 ? S.combo + 1 : 1;
+  S.comboT = COMBO_TIME;
+  if (S.combo < 2) return;
+  sfx.combo(S.combo);
+  S.floats.push({ x: Math.max(50, Math.min(W - 50, x)), y: y - 20, n: S.combo, t: 0 });
+  burst(x, y, '#FFD93D', 8 + S.combo * 4, 220 + S.combo * 30);
+}
+
+// Çocuk beklerse: elindekiyle aynı olan ve üstü açık duran hayvanı bul
+export function findHint() {
+  const r = S.LEVELS[S.cur].r;
+  // önce balondaki hayvan: hedef o
+  for (const c of S.cages) {
+    if (c.done || c.L !== S.cur) continue;
+    const p = pegAt(c, S.pegT);
+    const free = (o, m) => o.y >= p.y || Math.abs(o.x - p.x) > o.r + r * m;
+    if (S.bodies.every((o) => free(o, 0.6)) && S.cages.every((o) => o === c || o.done || free(pegAt(o, S.pegT), 1))) return p;
+  }
+  let best = null;
+  for (const b of S.bodies) {
+    if (b.L !== S.cur || (best && b.y >= best.y)) continue;
+    const x = clampX(b.x, S.cur);
+    const blocked = S.bodies.some((o) => o !== b && o.y < b.y && Math.abs(o.x - x) < o.r + r * 0.6);
+    const pegged = (S.stage.pegs || []).some((p) => p.y < b.y && Math.abs(p.x - x) < p.r + r + (p.move ? p.move.ax || p.move.rad || 0 : 0));
+    const caged = S.cages.some((c) => !c.done && c.y < b.y && Math.abs(c.x - x) < c.r + r + (c.move ? c.move.ax || 0 : 0));
+    if (!blocked && !pegged && !caged) best = b;
+  }
+  return best;
+}
+
+// Yumuşak hayvan hissi: yaylı ezilme (sadece çizim, fiziği değiştirmez)
+function updateSquash(dt) {
+  for (const b of S.bodies) {
+    b.sv += (-600 * b.sq - 14 * b.sv) * dt;
+    b.sq = Math.max(-0.25, Math.min(0.25, b.sq + b.sv * dt));
+  }
+}
+
+function doMerges(list) {
+  let changed = false;
+  for (const [a, b] of list) {
+    if (a.dead || b.dead || b.done) continue;
+    a.dead = b.dead = true; changed = true;
+    let x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
+    if (b.done === false) {                    // balondaki hayvan kurtuldu
+      b.done = true; S.made++;
+      ({ x, y } = pegAt(b, S.pegT)); b.vx = b.vy = b.w = 0;
+      sfx.goal(); burst(x, y, '#FFFFFF', 26, 320); burst(x, y, '#9BE3FF', 14, 200);
+      const L0 = b.L; setTimeout(() => animalSound(L0, 1.3), 220);
+    }
+    addCombo(x, y);
+    if (a.L < S.MAX) {
+      const L = a.L + 1;
+      S.bodies.push({ x, y, vx: (a.vx + b.vx) / 2, vy: (a.vy + b.vy) / 2 - 60, a: 0, w: (a.w + b.w) / 2, L, r: S.LEVELS[a.L].r,
+        age: 0.5, dead: false, grow: 0, sq: 0, sv: 6, ph: Math.random() * 3.4 });
+      if (L > S.save.seen[S.curW]) S.save.seen[S.curW] = L;
+      burst(x, y, S.LEVELS[L].c, 10 + L * 2, 160 + L * 15);
+      const gi = S.stage.goals.findIndex((g, k) => g.L === L && S.prog[k] < g.n);
+      if (gi >= 0) {                         // hedef hayvan: büyük ses + kutlama
+        S.prog[gi]++; S.made++;
+        sfx.goal(); setTimeout(() => animalSound(L, 1.3), 220);
+        burst(x, y, '#FFD93D', 30, 300);
+      } else if (!S.heard.has(L)) {            // bu bölümde ilk kez: kısık hayvan sesi
+        S.heard.add(L); sfx.merge(L); setTimeout(() => animalSound(L, 0.6), 120);
+      } else sfx.merge(L);
+    } else {
+      burst(x, y, '#FFD24D', 60, 400);
+      sfx.goal();
+    }
+  }
+  if (changed) S.bodies = S.bodies.filter((b) => !b.dead);
+  if (S.state === 'play' && S.stage.goals.every((g, k) => S.prog[k] >= g.n) && S.cages.every((c) => c.done)) win();
+}
+
+export function win() {
+  S.state = 'win'; S.overT = 0;
+  const ratio = S.timeLeft / S.stageTime;
+  S.help = 0;
+  S.wonStars = ratio >= STAR_AT[0] ? 3 : ratio >= STAR_AT[1] ? 2 : 1;
+  S.opened = S.save.stars[S.stageIdx] ? -1 : S.stageIdx;
+  if (S.wonStars > S.save.stars[S.stageIdx]) S.save.stars[S.stageIdx] = S.wonStars;
+  writeSave();
+  if (YT) { YT.engagement.sendScore({ value: totalStars() }).catch(() => {}); }
+  confetti();
+}
+function fail(reason) {
+  S.state = 'fail'; S.overT = 0; S.failReason = reason;
+  S.help = Math.min(HELP_MAX, S.help + 1);
+  writeSave();
+  sfx.fail();
+}
+
+export function update(dt) {
+  S.time += dt;
+  if (S.cooldown > 0) S.cooldown -= dt;
+  S.introT += dt;
+
+  if (S.state === 'map') updateMap(dt);
+  if (S.state === 'map' && S.walk && (S.walk.t += dt) > WALK_WAIT + WALK_TIME) {   // yıldız vardı: kilit açılır
+    const i = S.walk.from + 1; S.walk = null;
+    sfx.goal(); burst(pathX(i), nodeY(i), '#FFD93D', 36, 300);
+  }
+
+  if (S.state === 'play') {
+    const h = dt / SUBSTEPS;
+    for (const b of S.bodies) b.vy0 = b.vy;
+    for (let s = 0; s < SUBSTEPS && S.state === 'play'; s++) {
+      const merges = [];
+      S.pegT += h;
+      step(h, merges);
+      if (merges.length) doMerges(merges);
+    }
+    for (const b of S.bodies) {                 // düşerken aniden durduysa ezilsin
+      const hit = b.vy0 - b.vy;
+      if (hit > 180) b.sv += Math.min(7, hit / 110);
+    }
+    if (S.costFx && (S.costFx.t += dt) > 0.5) S.costFx = null;
+    if (S.comboT > 0) S.comboT -= dt;
+    // bekleme sayacı: parmak ya da fare oynayınca sıfırlanır
+    if (S.aimX !== S.idleX) { S.idleX = S.aimX; S.idleT = 0; }
+    S.idleT += dt;
+    S.hint = S.started && S.idleT > (S.stageIdx < 10 ? HINT_AFTER : HINT_LATE) ? findHint() : null;
+  }
+  updateSquash(dt);
+  if (S.state === 'play') {
+    for (const b of S.bodies) {
+      b.age += dt;
+      if (b.grow !== undefined && b.grow < 1) {
+        b.grow = Math.min(1, b.grow + dt / 0.15);
+        const from = S.LEVELS[b.L - 1].r, to = S.LEVELS[b.L].r;
+        b.r = from + (to - from) * b.grow;
+      }
+    }
+    // süre: ilk hayvan bırakılınca başlar
+    if (S.started) {
+      S.timeLeft -= dt;
+      const rr = S.timeLeft / S.stageTime;
+      STAR_AT.forEach((thr, k) => {
+        if (!S.starLost[k] && rr < thr) {          // yıldız kaybedildi: çubuktan düşer
+          S.starLost[k] = true; sfx.starLoss();
+          S.starFx.push({ x: starX(thr), y: 19, vx: (Math.random() - 0.5) * 60, vy: -160, rot: 0, t: 0 });
+        }
+      });
+      const sec = Math.ceil(S.timeLeft);
+      if (sec <= 5 && sec > 0 && sec !== S.lastTick) { S.lastTick = sec; sfx.tick(); }
+      if (S.timeLeft <= 0) { S.timeLeft = 0; fail('time'); }
+    }
+    // kap doldu mu?
+    let danger = false;
+    for (const b of S.bodies) if (b.age > 1.2 && b.y - b.r < S.BOX.t) { danger = true; break; }
+    S.dangerT = danger ? S.dangerT + dt : Math.max(0, S.dangerT - dt * 2);
+    if (S.state === 'play' && S.dangerT > DANGER_TIME) fail('full');
+  } else {
+    const prev = S.overT;
+    S.overT += dt;
+    if (S.state === 'win') for (let i = 0; i < S.wonStars; i++) {
+      const at = 0.5 + i * 0.35;
+      if (prev < at && S.overT >= at) sfx.star(i);
+    }
+  }
+
+  for (const f of S.starFx) { f.t += dt; f.vy += 900 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += dt * 6; }
+  S.starFx = S.starFx.filter((f) => f.t < 1.2);
+  for (const f of S.floats) { f.t += dt; f.y -= 45 * dt; }
+  S.floats = S.floats.filter((f) => f.t < 1);
+  for (const p of S.particles) { p.t += dt; p.vy += 500 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  S.particles = S.particles.filter((p) => p.t < p.life && p.y < H + 20);
+}
+
+// ---------- Butonlar (çizim ve dokunma aynı listeyi kullanır) ----------
+export function buttons() {
+  if (S.state === 'map') return [];
+  if (S.state === 'play') return [{ x: 30, y: 54, r: 22, act: toMap }];
+  if (S.overT < 0.6) return [];
+  if (S.state === 'end') return [{ x: W / 2, y: 560, r: 52, act: toMap, icon: 'play', main: true }];
+  if (S.state === 'win') {
+    return [                                  // kazanınca hep haritaya dönülür (oyun yeni bittiyse önce kutlama)
+      { x: W / 2 + 20, y: 470, r: 52, act: S.opened >= 0 && allDone() ? toEnd : toMap, icon: 'play', main: true },
+      { x: W / 2 - 95, y: 470, r: 34, act: () => startStage(S.stageIdx), icon: 'retry' },
+    ];
+  }
+  return [
+    { x: W / 2 - 95, y: 470, r: 34, act: toMap, icon: 'home' },
+    { x: W / 2 + 20, y: 470, r: 52, act: () => startStage(S.stageIdx), icon: 'retry', main: true },
+  ];
+}

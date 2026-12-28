@@ -1,0 +1,39 @@
+// Kayıt: YouTube'da bulut kaydı, dışarıda localStorage
+
+import { S } from './state.js';
+import { STAGES, CHAINS } from './data.js';
+import { YT } from './sdk.js';
+
+const KEY = 'hb_save2';
+let loaded = false;                                // bulut kaydı okunmadan yazmak yasak: eskisini ezer
+let loading = null;
+
+// Gelen kaydı eldekiyle birleştirir (yüksek olan kalır): geç gelen kayıt yeni ilerlemeyi silmez
+function merge(s) {
+  try {
+    const d = JSON.parse(s || '{}') || {};
+    if (Array.isArray(d.stars)) S.save.stars = STAGES.map((_, i) => Math.max(S.save.stars[i], Math.min(3, d.stars[i] | 0)));
+    const seen = Array.isArray(d.seen) ? d.seen : d.seen ? [d.seen] : [];   // sayı: eski kayıt biçimi
+    S.save.seen = CHAINS.map((_, k) => Math.max(1, S.save.seen[k], seen[k] | 0));
+  } catch (e) {}
+}
+const load = () => loading || (loading = YT.game.loadData()
+  .then((s) => { merge(s); loaded = true; })
+  .catch(() => {})
+  .then(() => { loading = null; return loaded; }));
+
+export async function writeSave() {
+  if (!YT) { try { localStorage.setItem(KEY, JSON.stringify(S.save)); } catch (e) {} return; }
+  try { if (loaded || await load()) await YT.game.saveData(JSON.stringify(S.save)); } catch (e) {}
+}
+
+export async function loadSave() {
+  if (!YT) { try { merge(localStorage.getItem(KEY)); } catch (e) {} return; }
+  // olmadıysa iki kez daha dene; yine olmazsa oyun açılsın, writeSave sonra tekrar okur
+  for (let n = 0; n < 3 && !(await load()); n++) await new Promise((r) => setTimeout(r, 400));
+}
+
+// Açık olan son bölüm: yıldız alınmamış ilk bölüm
+export const unlockedUpTo = () => { let i = 0; while (i < STAGES.length - 1 && S.save.stars[i] > 0) i++; return i; };
+export const totalStars = () => S.save.stars.reduce((a, b) => a + b, 0);
+export const allDone = () => S.save.stars.every((n) => n > 0);

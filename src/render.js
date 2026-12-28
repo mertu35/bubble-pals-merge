@@ -1,0 +1,440 @@
+// Çizim: tuval, hayvan görselleri, yardımcı şekiller, oyun ve sonuç ekranları
+
+import { W, H, HOVER_Y, STAR_AT, starX, EMOJI_FONT } from './config.js';
+import { CHAINS, STAGES, WORLDS, worldOf, pegAt } from './data.js';
+import { S, useWorld } from './state.js';
+import { ART, PAD, drawArt, drawIcon } from './art.js';
+import { sceneImage } from './scenery.js';
+import { buttons, clampX } from './game.js';
+import { renderMap } from './map.js';
+
+export const cv = document.getElementById('c');
+export const ctx = cv.getContext('2d');
+// Manzara ayrı bir alt katmanda durur ve sadece değişince çizilir (her karede tam ekran kopya çok pahalı)
+const bgCv = document.createElement('canvas'), bgCtx = bgCv.getContext('2d');
+cv.before(bgCv);
+let bgWorld = -1;
+let scale = 1;
+let px = 1;                                       // bir oyun biriminin ekrandaki piksel karşılığı
+function resize() {
+  scale = Math.min(innerWidth / W, innerHeight / H) || 1;
+  const DPR = Math.min(window.devicePixelRatio || 1, 3 / scale);   // en çok 1200x1980 piksel: 4K ekranda da akıcı
+  if (px !== scale * DPR) { px = scale * DPR; SPRITES.clear(); spritePx = 0; }
+  for (const c of [bgCv, cv]) {
+    c.style.width = W * scale + 'px'; c.style.height = H * scale + 'px';
+    c.width = Math.round(W * scale * DPR); c.height = Math.round(H * scale * DPR);
+  }
+  bgWorld = -1;
+  ctx.setTransform(scale * DPR, 0, 0, scale * DPR, 0, 0);
+}
+
+// size: resmin piksel kenarı. Ekrandaki boyuna yakın üretilir; her karede dev resim küçültmek oyunu kasar.
+const makeSprite = (lv, mood, size) => {
+  const s = size, SPR_K = s / (lv.r * 2 * PAD);
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const g = c.getContext('2d');
+  if (ART[lv.e]) {                               // kendi çizimimiz
+    g.translate(s / 2, s / 2); g.scale(lv.r * SPR_K, lv.r * SPR_K);
+    drawArt(g, lv.e, mood);
+    return c;
+  }
+  const R = lv.r * SPR_K, lw = 3 * SPR_K;        // çizimi henüz olmayanlar: emoji
+  g.translate(s / 2 - R, s / 2 - R);
+  g.beginPath(); g.arc(R, R, R - lw / 2, 0, Math.PI * 2);
+  g.fillStyle = lv.c; g.fill();
+  g.lineWidth = lw; g.strokeStyle = 'rgba(0,0,0,0.18)'; g.stroke();
+  g.beginPath(); g.arc(R * 0.68, R * 0.62, R * 0.22, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(255,255,255,0.45)'; g.fill();
+  g.font = `${Math.round(R * 1.15)}px ${EMOJI_FONT}`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(lv.e, R, R * 1.06);
+  return c;
+};
+// Görseller ilk gerektiğinde, çizilecekleri boyda üretilir ve saklanır (boylar %19'luk basamaklarla yuvarlanır)
+const SPRITES = new Map();
+let spritePx = 0;                                 // saklanan toplam piksel
+function sprite(L, r, mood = 'open') {
+  const step = Math.ceil(Math.log2(Math.max(8, r * 2 * PAD * px)) * 4), key = `${S.curW}/${L}/${mood}/${step}`;
+  let c = SPRITES.get(key);
+  if (!c) {
+    if (spritePx > 2e7) { SPRITES.clear(); spritePx = 0; }   // en çok ~80 MB
+    c = makeSprite(CHAINS[S.curW][L], mood, Math.ceil(2 ** (step / 4)));
+    spritePx += c.width * c.height; SPRITES.set(key, c);
+  }
+  return c;
+}
+addEventListener('resize', resize);
+resize();
+// ara sıra göz kırpma; ph: her hayvan farklı anda kırpsın
+const blinkMood = (ph) => ((S.time + ph) % 3.4 < 0.14 ? 'blink' : 'open');
+// sq: ezilme (+ yassı, - uzun); alt kenar yerinde kalır
+function drawAnimalRot(L, x, y, r, ang, sq = 0, mood = 'open') {
+  ctx.save(); ctx.translate(x, y + r * sq); ctx.scale(1 + sq, 1 - sq); ctx.rotate(ang);
+  const q = r * PAD;
+  ctx.drawImage(sprite(L, r, mood), -q, -q, q * 2, q * 2);
+  ctx.restore();
+}
+export function drawAnimal(L, x, y, r, alpha = 1, mood = 'open') {
+  if (alpha !== 1) ctx.globalAlpha = alpha;
+  const q = r * PAD;
+  ctx.drawImage(sprite(L, r, mood), x - q, y - q, q * 2, q * 2);
+  if (alpha !== 1) ctx.globalAlpha = 1;
+}
+
+export function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function starPath(x, y, R) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? R * 0.45 : R, a = -Math.PI / 2 + i * Math.PI / 5;
+    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  ctx.closePath();
+}
+export function drawStar(x, y, R, filled) {
+  starPath(x, y, R);
+  ctx.fillStyle = filled ? '#FFD23F' : 'rgba(0,0,0,0.12)'; ctx.fill();
+  ctx.lineJoin = 'round'; ctx.lineWidth = R * 0.14;
+  ctx.strokeStyle = filled ? '#F2A900' : 'rgba(0,0,0,0.08)'; ctx.stroke();
+}
+export function countBadge(x, y, n, r) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = '#FF6B6B'; ctx.fill();
+  ctx.fillStyle = '#FFF'; ctx.font = `bold ${Math.round(r)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('×' + n, x, y + 1);
+}
+function circleBtn(x, y, r, fill, edge) {
+  ctx.beginPath(); ctx.arc(x, y + r * 0.13, r * 1.04, 0, 7); ctx.fillStyle = edge; ctx.fill();   // alt kenar: kabarık düğme
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = fill; ctx.fill();
+  ctx.lineWidth = r * 0.07; ctx.strokeStyle = edge; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x, y - r * 0.52, r * 0.62, r * 0.28, 0, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fill();
+}
+function iconPlay(x, y, s) {
+  ctx.fillStyle = '#FFF'; ctx.beginPath();
+  ctx.moveTo(x - s * 0.35, y - s * 0.5); ctx.lineTo(x + s * 0.55, y); ctx.lineTo(x - s * 0.35, y + s * 0.5);
+  ctx.closePath(); ctx.fill();
+}
+function iconRetry(x, y, s) {
+  ctx.strokeStyle = '#FFF'; ctx.lineWidth = s * 0.18; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(x, y, s * 0.45, -Math.PI * 0.3, Math.PI * 1.35); ctx.stroke();
+  const a = -Math.PI * 0.3, ax = x + Math.cos(a) * s * 0.45, ay = y + Math.sin(a) * s * 0.45;
+  ctx.fillStyle = '#FFF'; ctx.beginPath();
+  ctx.moveTo(ax + s * 0.25, ay - s * 0.05); ctx.lineTo(ax - s * 0.12, ay - s * 0.28); ctx.lineTo(ax - s * 0.05, ay + s * 0.2);
+  ctx.closePath(); ctx.fill(); ctx.lineCap = 'butt';
+}
+function iconHome(x, y, s) {
+  ctx.fillStyle = '#FFF'; ctx.beginPath();
+  ctx.moveTo(x, y - s * 0.5); ctx.lineTo(x + s * 0.5, y - s * 0.02); ctx.lineTo(x + s * 0.34, y - s * 0.02);
+  ctx.lineTo(x + s * 0.34, y + s * 0.45); ctx.lineTo(x - s * 0.34, y + s * 0.45); ctx.lineTo(x - s * 0.34, y - s * 0.02);
+  ctx.lineTo(x - s * 0.5, y - s * 0.02); ctx.closePath(); ctx.fill();
+}
+export function iconLock(x, y, s) {
+  ctx.strokeStyle = '#8A8FA8'; ctx.lineWidth = s * 0.14;
+  ctx.beginPath(); ctx.arc(x, y - s * 0.1, s * 0.26, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = '#8A8FA8'; roundRect(x - s * 0.38, y - s * 0.1, s * 0.76, s * 0.55, s * 0.1); ctx.fill();
+}
+function background(wi = 0) {
+  const wd = WORLDS[wi];
+  if (bgWorld !== wi) { bgWorld = wi; bgCtx.drawImage(sceneImage(wi, px), 0, 0); }
+  if (wd.bubbles) {                                    // su altı: yükselen baloncuklar
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 12; i++) {
+      const y = H - ((S.time * (18 + i % 4 * 7) + i * 97) % (H + 40)), x = (i * 83 + 25) % W + Math.sin(S.time + i) * 8;
+      ctx.beginPath(); ctx.arc(x, y, 4 + i % 3 * 3, 0, 7); ctx.stroke();
+    }
+    return;
+  }
+  if (wd.snow) {                                       // ağır ağır yağan kar
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    for (let i = 0; i < 26; i++) {
+      const y = (S.time * (16 + i % 5 * 6) + i * 53) % (H + 10), x = (i * 67 + 13) % W + Math.sin(S.time * 0.7 + i) * 12;
+      ctx.beginPath(); ctx.arc(x, y, 1.4 + i % 3 * 0.8, 0, 7); ctx.fill();
+    }
+    return;
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  for (const [cx, cy, s] of [[70, 70, 1], [320, 95, 0.8], [200, 50, 0.6]]) {
+    const x = (cx + S.time * 6 * s) % (W + 80) - 40;
+    ctx.beginPath();
+    ctx.arc(x, cy, 16 * s, 0, 7); ctx.arc(x + 18 * s, cy - 8 * s, 20 * s, 0, 7); ctx.arc(x + 38 * s, cy, 15 * s, 0, 7);
+    ctx.fill();
+  }
+}
+
+function drawPegTrack(peg) {
+  // hareketli engelin yolu noktalı çizgiyle görünür: çocuk nereye gideceğini önceden görsün
+  if (!peg.move) return;
+  ctx.setLineDash([3, 9]); ctx.lineCap = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath();
+  if (peg.move.type === 'slide') { ctx.moveTo(peg.x - peg.move.ax, peg.y); ctx.lineTo(peg.x + peg.move.ax, peg.y); }
+  else if (peg.move.type === 'bob') { ctx.moveTo(peg.x, peg.y - peg.move.ay); ctx.lineTo(peg.x, peg.y + peg.move.ay); }
+  else ctx.arc(peg.x, peg.y, peg.move.rad, 0, 7);
+  ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';
+  if (peg.move.type === 'orbit') { ctx.beginPath(); ctx.arc(peg.x, peg.y, 4, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill(); }
+}
+function drawPeg(peg) {
+  const p = pegAt(peg, S.pegT), moving = !!peg.move;
+  ctx.beginPath(); ctx.arc(p.x, p.y + 2, p.r, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fillStyle = moving ? '#E07A5F' : '#B57D4B'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = moving ? '#B0533A' : '#7E5230'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.55, 0, 7); ctx.strokeStyle = moving ? '#F4B09C' : '#D8A673'; ctx.lineWidth = 2; ctx.stroke();
+}
+// Bekleyen oyuncuya ipucu: eşi olan hayvan parlar, el onu gösterir
+function drawHint(b) {
+  const p = Math.abs(Math.sin(S.time * 4));
+  ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4 + p * 5, 0, 7);
+  ctx.lineWidth = 5; ctx.strokeStyle = `rgba(255,210,63,${0.6 + 0.4 * p})`; ctx.stroke();
+  drawIcon(ctx, 'hand', b.x, b.y - b.r - 34 - p * 10, 24, Math.PI);
+}
+function drawFloats() {
+  for (const f of S.floats) {
+    const pop = Math.min(1, f.t / 0.15), size = Math.min(64, 30 + f.n * 6) * (0.5 + 0.5 * pop);
+    ctx.globalAlpha = Math.min(1, (1 - f.t) / 0.35);
+    ctx.font = `900 ${Math.round(size)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = '#FFFFFF'; ctx.strokeText('×' + f.n, f.x, f.y);
+    ctx.fillStyle = ['#FF9F1C', '#FF6B6B', '#C77DFF'][Math.min(2, f.n - 2)]; ctx.fillText('×' + f.n, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+}
+// Balon: içinde kurtarılacak hayvan
+export function drawBubble(x, y, r) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = 'rgba(190,232,255,0.12)'; ctx.fill();   // çok hafif: hayvanın rengi bozulmasın
+  ctx.lineWidth = Math.max(2, r * 0.1); ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  ctx.lineWidth = Math.max(1, r * 0.04); ctx.strokeStyle = '#5BB6EE'; ctx.beginPath(); ctx.arc(x, y, r * 1.05, 0, 7); ctx.stroke();
+  ctx.lineCap = 'round'; ctx.lineWidth = r * 0.13; ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.beginPath(); ctx.arc(x, y, r * 0.76, Math.PI * 1.08, Math.PI * 1.36); ctx.stroke(); ctx.lineCap = 'butt';
+}
+function drawCage(c) {
+  const p = pegAt(c, S.pegT), mine = S.state === 'play' && c.L === S.cur;   // eldekiyle eşse nabız gibi atar
+  drawAnimal(c.L, p.x, p.y, (c.r - 6) * 0.86, 1, blinkMood(c.x * 0.013 + c.y * 0.007));
+  drawBubble(p.x, p.y, c.r * (mine ? 1 + 0.06 * Math.abs(Math.sin(S.time * 5)) : 1));
+}
+function renderPlay() {
+  background(worldOf(S.stageIdx));
+
+  // kap
+  roundRect(S.BOX.l - 6, S.BOX.t - 10, S.BOX.r - S.BOX.l + 12, S.BOX.b - S.BOX.t + 16, 18);
+  ctx.fillStyle = 'rgba(255,255,255,0.58)'; ctx.fill();
+  const rim = WORLDS[worldOf(S.stageIdx)].rim;         // dünya renginde çerçeve
+  ctx.lineWidth = 13; ctx.strokeStyle = rim[1]; ctx.stroke();
+  ctx.lineWidth = 9; ctx.strokeStyle = rim[0]; ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.stroke();
+
+  // tehlike çizgisi
+  ctx.setLineDash([10, 8]); ctx.lineWidth = 3;
+  ctx.strokeStyle = S.dangerT > 0 ? `rgba(255,70,70,${0.5 + 0.5 * Math.sin(S.time * 14)})` : 'rgba(255,120,120,0.55)';
+  ctx.beginPath(); ctx.moveTo(S.BOX.l, S.BOX.t); ctx.lineTo(S.BOX.r, S.BOX.t); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // nişan çizgisi + bekleyen hayvan
+  if (S.state === 'play') {
+    const x = clampX(S.aimX, S.cur);
+    ctx.setLineDash([4, 10]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.beginPath(); ctx.moveTo(x, HOVER_Y + S.LEVELS[S.cur].r); ctx.lineTo(x, S.BOX.b); ctx.stroke();
+    ctx.setLineDash([]);
+    drawAnimal(S.cur, x, HOVER_Y + Math.sin(S.time * 4) * 3, S.LEVELS[S.cur].r, S.cooldown > 0 ? 0.45 : 1, blinkMood(0.8));
+  }
+
+  if (S.stage.pegs) { S.stage.pegs.forEach(drawPegTrack); S.stage.pegs.forEach(drawPeg); }
+  const cages = S.cages.filter((c) => !c.done);
+  cages.forEach(drawPegTrack); cages.forEach(drawCage);
+  for (const b of S.bodies) drawAnimalRot(b.L, b.x, b.y, b.r, b.a, b.sq, b.grow !== undefined && b.age < 1.4 ? 'happy' : blinkMood(b.ph));
+  if (S.state === 'play' && S.hint) drawHint(S.hint);
+
+  // ---- üst panel ----
+  // süre çubuğu (rakam yok, renk anlatıyor)
+  const ratio = Math.max(0, S.timeLeft / S.stageTime);
+  const low = ratio < 0.2 && S.started && S.state === 'play';
+  roundRect(14, 10, W - 28, 18, 9); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill();
+  if (ratio > 0) {
+    roundRect(17, 13, Math.max(12, (W - 34) * ratio), 12, 6);
+    ctx.fillStyle = ratio > STAR_AT[0] ? '#4CD964' : ratio > STAR_AT[1] ? '#FFC93C' : `rgba(255,70,70,${low ? 0.6 + 0.4 * Math.sin(S.time * 12) : 1})`;
+    ctx.fill();
+  }
+  if (S.costFx) {                                     // atışın yediği parça: kırmızı söner
+    const x0 = starX(ratio), x1 = starX(Math.min(1, S.costFx.from / S.stageTime));
+    ctx.globalAlpha = 1 - S.costFx.t / 0.5; ctx.fillStyle = '#FF4646'; ctx.fillRect(x0, 11, Math.max(3, x1 - x0), 16); ctx.globalAlpha = 1;
+  }
+  // çubuk üstündeki yıldızlar: en soldaki hiç kaybolmaz, diğerleri çubuk geçince düşer
+  drawStar(26, 19, 12, true);
+  STAR_AT.forEach((thr, k) => {
+    const x = starX(thr);
+    if (S.starLost[k]) { drawStar(x, 19, 11, false); return; }
+    const left = (ratio - thr) * S.stageTime;          // bu yıldızın kaybolmasına kalan saniye
+    const warn = S.started && S.state === 'play' && left < 3;
+    const sz = warn ? 13 * (1 + 0.22 * Math.abs(Math.sin(S.time * 9))) : 12;
+    if (warn) {                                       // uyarı: parlayan hale
+      ctx.beginPath(); ctx.arc(x, 19, sz + 6, 0, 7);
+      ctx.fillStyle = `rgba(255,210,63,${0.25 + 0.25 * Math.sin(S.time * 9)})`; ctx.fill();
+    }
+    drawStar(x, 19, sz, true);
+  });
+  for (const f of S.starFx) {                           // düşen yıldızlar
+    ctx.save(); ctx.globalAlpha = Math.max(0, 1 - f.t / 1.2);
+    ctx.translate(f.x, f.y); ctx.rotate(f.rot); drawStar(0, 0, 12, true); ctx.restore();
+  }
+
+  // ev butonu
+  circleBtn(30, 54, 22, '#7C8CF8', '#5E6EE0'); iconHome(30, 54, 24);
+
+  // hedef paneli: yapılacak hayvanlar, yapılanlar parlak + tik
+  const units = [];                         // her hedef birimi ayrı bir kutucuk
+  S.stage.goals.forEach((g, gi) => { for (let k = 0; k < g.n; k++) units.push({ L: g.L, done: k < S.prog[gi] }); });
+  for (const c of S.cages) units.push({ L: c.L, done: c.done, cage: true });
+  const slot = units.length > 3 ? 44 : 50, pw = 20 + units.length * slot;
+  roundRect(62, 33, pw, 46, 23); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
+  for (let k = 0; k < units.length; k++) {
+    const x = 62 + 10 + slot / 2 + k * slot, done = units[k].done;
+    drawAnimal(units[k].L, x, 56, units[k].cage && !done ? 14 : 16, done || units[k].cage ? 1 : 0.35);
+    if (units[k].cage && !done) drawBubble(x, 56, 18);
+    if (done) {
+      ctx.beginPath(); ctx.arc(x + 14, 66, 9, 0, 7); ctx.fillStyle = '#4CD964'; ctx.fill();
+      ctx.strokeStyle = '#FFF'; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.moveTo(x + 9, 66); ctx.lineTo(x + 13, 70); ctx.lineTo(x + 19, 62); ctx.stroke();
+    }
+  }
+
+  // sıradaki (sağ üst)
+  roundRect(W - 66, 33, 52, 46, 23); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
+  drawAnimal(S.next, W - 40, 56, 18);
+
+  // dönüşüm şeridi (alt)
+  const cnt = S.LEVELS.length, st = (W - 20) / cnt;
+  for (let i = 0; i < cnt; i++) {
+    const x = 10 + st * i + st / 2, y = 630;
+    drawAnimal(i, x, y, st / 2 - 2, i <= S.save.seen[S.curW] ? 1 : 0.22);
+    if (S.stage.goals.some((g) => g.L === i)) { ctx.beginPath(); ctx.arc(x, y, st / 2, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = '#FF6B6B'; ctx.stroke(); }
+  }
+
+  // bölüm başı: hedefi büyük göster
+  const hold = 1.2 + (S.stage.items.length - 1) * 0.7;   // karışık hedefte biraz daha uzun göster
+  if (S.state === 'play' && S.introT < hold + 0.4) {
+    const a = S.introT < hold ? 1 : 1 - (S.introT - hold) / 0.4;
+    const m = S.stage.items.length, cw = m > 3 ? 84 : m > 2 ? 100 : 120, pw2 = (m > 3 ? 36 : 60) + m * cw;
+    ctx.globalAlpha = a;
+    roundRect(W / 2 - pw2 / 2, 260, pw2, 150, 30); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    S.stage.items.forEach((g, k) => {
+      const s = Math.min(1, Math.max(0, (S.introT - k * 0.7) / 0.25));   // sesle birlikte sırayla belirir
+      const cx = W / 2 + (k - (m - 1) / 2) * cw - (g.n > 1 ? 16 : 0);
+      const R = m > 3 ? 27 : m > 2 ? 32 : m > 1 ? 38 : 50;
+      if (s > 0) drawAnimal(g.L, cx, 335, (g.cage ? R * 0.78 : R) * s);
+      if (s > 0 && g.cage) drawBubble(cx, 335, R * s);
+      if (g.n > 1 && s >= 1) {
+        ctx.fillStyle = '#FF6B6B'; ctx.font = 'bold 30px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('×' + g.n, cx + (m > 2 ? 44 : m > 1 ? 52 : 66), 337);
+      }
+    });
+    if (m > 1) {                              // aradaki artı işareti
+      ctx.fillStyle = '#8A8FA8'; ctx.font = 'bold 30px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let k = 1; k < m; k++) ctx.fillText('+', W / 2 + (k - m / 2) * cw + 8, 337);
+    }
+    if (S.help > 0) {                         // tekrar deneyene hediye süre: saat + (her kayıpta bir tane)
+      const w = 70 + S.help * 26;
+      roundRect(W / 2 - w / 2, 420, w, 46, 23); ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill();
+      drawIcon(ctx, 'clock', W / 2 - w / 2 + 30, 443, 16);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold 30px system-ui,sans-serif'; ctx.fillStyle = '#4CD964';
+      for (let k = 0; k < S.help; k++) ctx.fillText('+', W / 2 - w / 2 + 64 + k * 26, 442);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // el ipucu (ilk bölümde, ilk bırakıştan önce)
+  if (S.state === 'play' && S.dropCount === 0 && S.introT > 1.2 && S.stageIdx === 0) {
+    const hx = W / 2 + Math.sin(S.time * 2) * 90;
+    if (!S.pressing) S.aimX = hx;
+    drawIcon(ctx, 'hand', hx, 350 + Math.abs(Math.sin(S.time * 4)) * 10, 28);
+  }
+}
+
+function renderOverlay() {
+  const a = Math.min(1, S.overT / 0.4);
+  ctx.fillStyle = `rgba(40,40,80,${0.45 * a})`; ctx.fillRect(0, 0, W, H);
+  if (S.state === 'win') {                             // arkada dönen ışık huzmeleri
+    ctx.save(); ctx.translate(W / 2, 295); ctx.rotate(S.time * 0.35); ctx.fillStyle = `rgba(255,226,120,${0.3 * a})`;
+    for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-48, -420); ctx.lineTo(48, -420); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.translate(W / 2, 300); const s = 0.6 + 0.4 * a; ctx.scale(s, s);
+  roundRect(-150, -120, 300, 230, 34); ctx.fillStyle = '#FFFBF0'; ctx.fill();
+  ctx.lineWidth = 8; ctx.strokeStyle = S.state === 'win' ? '#FFC93C' : '#B9C2F5'; ctx.stroke();
+  ctx.restore();
+  if (a < 1) return;
+
+  if (S.state === 'win') {
+    const m = S.stage.items.length;
+    S.stage.items.forEach((g, k) => drawAnimal(g.L, W / 2 + (k - (m - 1) / 2) * (m > 3 ? 64 : m > 2 ? 78 : 90),
+      244 - Math.abs(Math.sin(S.time * 5 + k * 0.9)) * 12, m > 3 ? 24 : m > 2 ? 29 : m > 1 ? 34 : 42, 1, 'happy'));   // sevinçle zıplarlar
+    for (let i = 0; i < 3; i++) {
+      const at = 0.5 + i * 0.35, got = i < S.wonStars && S.overT >= at;
+      const pop = got ? Math.min(1, (S.overT - at) / 0.2) : 1;
+      const sz = 26 * (got ? 0.6 + 0.4 * pop + (pop < 1 ? 0.3 : 0) : 1);
+      drawStar(W / 2 - 70 + i * 70, 330 - (i === 1 ? 10 : 0), sz, got);
+    }
+  } else {
+    drawIcon(ctx, S.failReason === 'time' ? 'clock' : 'full', W / 2, 294, 62, S.failReason === 'time' ? Math.sin(S.overT * 22) * 0.12 * Math.max(0, 1.6 - S.overT) : 0);
+  }
+}
+function renderButtons() {
+  for (const b of buttons()) {
+    if (!b.icon) continue;
+    const p = b.main ? 1 + Math.sin(S.time * 5) * 0.05 : 1;
+    if (b.main) circleBtn(b.x, b.y, b.r * p, '#4CD964', '#2EB24A');
+    else circleBtn(b.x, b.y, b.r, '#7C8CF8', '#5E6EE0');
+    const sz = b.r * (b.main ? 0.9 : 1.0);
+    if (b.icon === 'play') iconPlay(b.x, b.y, sz);
+    else if (b.icon === 'retry') iconRetry(b.x, b.y, sz);
+    else iconHome(b.x, b.y, sz);
+  }
+}
+const TEXT = {
+  en: ['You did it!', (n) => `All ${n} levels complete`],
+  tr: ['Başardın!', (n) => `${n} bölümün hepsi bitti`],
+};
+function renderEnd() {                             // oyun sonu: başka bölüm kalmadığı açıkça yazar
+  background(WORLDS.length - 1);
+  ctx.save(); ctx.translate(W / 2, 330); ctx.rotate(S.time * 0.25); ctx.fillStyle = 'rgba(255,240,160,0.45)';
+  for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-60, -520); ctx.lineTo(60, -520); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  roundRect(24, 60, W - 48, 420, 34); ctx.fillStyle = '#FFFBF0'; ctx.fill();
+  ctx.lineWidth = 8; ctx.strokeStyle = '#FFC93C'; ctx.stroke();
+  const [big, small] = TEXT[S.lang] || TEXT.en;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#3A3A5A';
+  ctx.font = 'bold 42px system-ui,sans-serif'; ctx.fillText(big, W / 2, 112);
+  ctx.font = 'bold 21px system-ui,sans-serif'; ctx.fillText(small(STAGES.length), W / 2, 152);
+  const was = S.curW;
+  for (let k = 0; k < WORLDS.length; k++) {        // her dünyadan beş hayvan, sırayla zıplar
+    useWorld(k);
+    for (let i = 0; i < 5; i++) drawAnimal(i * 2, 72 + i * 64, 208 + k * 56 - Math.abs(Math.sin(S.time * 4 + i * 0.7 + k)) * 8, 21, 1, 'happy');
+  }
+  useWorld(was);
+  drawStar(W / 2 - 52, 430, 22, true);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#3A3A5A'; ctx.font = 'bold 32px system-ui,sans-serif';
+  const st = S.save.stars; ctx.fillText(`${st.reduce((a, b) => a + b, 0)}/${st.length * 3}`, W / 2 - 20, 433);
+  renderButtons();
+}
+function renderLoading() {
+  background(0);
+  for (let i = 0; i < 3; i++) drawAnimal(i, W / 2 - 80 + i * 80, 330 - Math.max(0, Math.sin(S.time * 5 - i * 0.8)) * 34, 30);
+}
+export function render() {
+  ctx.clearRect(0, 0, W, H);
+  if (!S.ready) { renderLoading(); return; }
+  if (S.state === 'map') renderMap();
+  else if (S.state === 'end') renderEnd();
+  else {
+    renderPlay();
+    if (S.state === 'win' || S.state === 'fail') { renderOverlay(); renderButtons(); }
+  }
+  for (const p of S.particles) {
+    ctx.globalAlpha = Math.max(0, 1 - p.t / p.life);
+    ctx.fillStyle = p.c;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  if (S.state === 'play') drawFloats();   // parçacıkların üstünde, okunaklı
+}

@@ -1,0 +1,67 @@
+// Giriş noktası: girdiyi bağla, YouTube duraklatma/ses olaylarını dinle, oyun döngüsünü başlat
+
+import { STAGES } from './data.js';
+import { S, useWorld } from './state.js';
+import { YT } from './sdk.js';
+import { unlockAudio, animalSound, setPaused, setAudioOn } from './audio.js';
+import { loadSave, writeSave, unlockedUpTo } from './save.js';
+import { startStage, toMap, toEnd, drop, update, win as forceWin } from './game.js';
+import { render } from './render.js';
+import { pathX, nodeY, focusScroll } from './map.js';
+import { initInput } from './input.js';
+
+initInput();
+
+// ---------- Duraklatma ve ses (sadece YouTube'un bildirimleriyle; Page Visibility kullanmak yasak) ----------
+let raf = 0, last = performance.now();
+function halt(v) {                                 // duraklatınca döngü tamamen durur
+  if (v === S.halted) return;
+  S.halted = v; setPaused(v); cancelAnimationFrame(raf);
+  if (v) writeSave(); else { last = performance.now(); raf = requestAnimationFrame(frame); }
+}
+if (YT) {
+  try { setAudioOn(YT.system.isAudioEnabled()); } catch (e) {}
+  YT.system.onAudioEnabledChange(setAudioOn);
+  YT.system.onPause(() => halt(true));
+  YT.system.onResume(() => halt(false));
+  YT.system.getLanguage().then((l) => { S.lang = String(l).slice(0, 2); }).catch(() => {});
+  addEventListener('error', () => YT.health.logError());
+}
+
+// ---------- Test kancası: tarayıcı konsolundan oyunu sürmek için; YouTube'da kapalı ----------
+if (!YT) window.__game = {
+  get state() { return S.state; }, get stage() { return S.stageIdx; }, get made() { return S.made; },
+  get timeLeft() { return S.timeLeft; }, get stageTime() { return S.stageTime; },
+  get bodies() { return S.bodies.length; },
+  get list() { return S.bodies.map((b) => ({ x: +b.x.toFixed(1), y: +b.y.toFixed(1), r: b.r, L: b.L, w: +b.w.toFixed(2) })); },
+  get stars() { return S.save.stars.slice(); }, get curL() { return S.cur; },
+  get starLost() { return S.starLost.slice(); }, get failReason() { return S.failReason; },
+  get scroll() { return S.mapScroll; },
+  start(i) { S.help = 0; startStage(i); },                 // ek süre yardımı olmadan (bot ölçümü bozulmasın)
+  retry() { startStage(S.stageIdx); },                    // tekrar düğmesi gibi: yardım korunur
+  get combo() { return S.combo; }, get hint() { return S.hint && { x: S.hint.x, y: S.hint.y, L: S.hint.L }; }, toMap() { toMap(); }, end() { toEnd(); }, halt,
+  win() { S.prog = S.stage.goals.map((g) => g.n); S.cages.forEach((c) => { c.done = true; }); S.bodies = []; forceWin(); },   // akış testi
+  dropAt(x) { S.aimX = x; drop(); },                       // dokunmadan doğrudan bırak (bot için)
+  setStars(arr) { S.save.stars = STAGES.map((_, i) => arr[i] | 0); },
+  nodeScreen(i) { return { x: pathX(i), y: nodeY(i) }; },
+  sound(k, L) { unlockAudio(); const w = S.curW; useWorld(k); animalSound(L); useWorld(w); },
+  tick(sec) { for (let t = 0; t < sec; t += 1 / 60) update(1 / 60); render(); },
+};
+
+// ---------- Döngü ----------
+let firstFrame = true;
+function frame(t) {
+  const dt = Math.min(0.033, (t - last) / 1000); last = t;
+  if (!S.paused) update(dt);
+  render();
+  if (firstFrame) { firstFrame = false; if (YT) YT.game.firstFrameReady(); }
+  raf = requestAnimationFrame(frame);
+}
+raf = requestAnimationFrame(frame);
+// kayıt okununca harita açılır; gameReady, ilk kare bildirildikten ve harita dokunulabilir olduktan sonra gider
+loadSave().then(() => {
+  S.mapScroll = focusScroll(unlockedUpTo()); S.ready = true;
+  if (!YT) return;
+  if (firstFrame) { firstFrame = false; render(); YT.game.firstFrameReady(); }
+  YT.game.gameReady();
+});

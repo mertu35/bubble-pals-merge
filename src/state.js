@@ -1,0 +1,44 @@
+// Oyunun değişen durumu. Tüm modüller bu tek nesneyi okur ve günceller.
+
+import { W } from './config.js';
+import { CHAINS, STAGES } from './data.js';
+
+export const S = {
+  // aktif dünya (çizim ve ses bu zinciri kullanır)
+  curW: 0, LEVELS: CHAINS[0], MAX: CHAINS[0].length - 1,
+  BOX: { l: 14, r: 386, t: 160, b: 600 },     // kap (bölüme göre daralabilir)
+
+  // ekran: 'map' | 'play' | 'win' | 'fail' | 'end' (tüm bölümler bitti)
+  state: 'map', stageIdx: 0, stage: STAGES[0],
+
+  // bölüm içi
+  bodies: [], particles: [], cur: 0, next: 0, aimX: W / 2, cooldown: 0,
+  starLost: [false, false], starFx: [], pegT: 0,   // pegT: hareketli engellerin saati
+  cages: [],                                   // balondaki hayvanlar: { x, y, L, r, move?, done }
+  prog: [], heard: new Set(),
+  dangerT: 0, dropCount: 0, made: 0, timeLeft: 0, started: false, overT: 0, introT: 0,
+  stageTime: 0,                                // bölümün süresi (tekrar deneyene ek süre dahil)
+  helpStage: -1, help: 0,                      // aynı bölümde üst üste kayıp sayısı
+  combo: 0, comboT: 0, floats: [],             // kombo sayacı ve uçan "×2" yazıları
+  costFx: null,                                // atışın yediği süre parçası (kırmızı yanıp söner)
+  idleT: 0, idleX: 0, hint: null,              // bekleyen oyuncuya gösterilen hayvan
+  wonStars: 0, failReason: 'time', lastTick: 0, pressing: false,
+  time: 0,                                     // toplam geçen süre (animasyonlar için)
+
+  // harita kaydırma
+  walk: null,                                  // yeni kilit açılışı: { from, t } yıldız from -> from+1 yürür
+  opened: -1,                                  // bu kazanışta ilk kez geçilen bölüm
+  mapScroll: 0, mapVel: 0, mapGoal: null,
+
+  // ses / duraklatma
+  audioOn: true, paused: false,
+  halted: false,                               // YouTube duraklattı: döngü ve dokunma kapalı
+  ready: false,                                // kayıt okundu, oyun dokunulabilir
+  lang: 'en',
+
+  // kayıt
+  save: { stars: STAGES.map(() => 0), seen: CHAINS.map(() => 1) },
+};
+
+// Hangi dünyanın hayvanları çizilecek / seslendirilecek
+export function useWorld(k) { S.curW = k; S.LEVELS = CHAINS[k]; S.MAX = S.LEVELS.length - 1; }

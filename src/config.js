@@ -1,0 +1,26 @@
+// Sabit ayarlar: ekran, fizik ve oyun kuralları
+
+export const W = 400, H = 660;                 // mantıksal ekran (dikey)
+export const FULL_W = 372;                     // tam genişlikte kap
+export const HOVER_Y = 118;                    // bırakılacak hayvanın bekleme yüksekliği
+export const G = 1500;                         // yerçekimi
+export const SUBSTEPS = 8;                     // kare başına fizik alt adımı
+export const DROP_GAP = 0.7;                   // iki bırakış arası en az süre (peş peşe yağdırmayı keser)
+export const COMBO_TIME = 1.2;                 // bu süre içinde gelen birleşmeler kombo sayılır
+export const HINT_AFTER = 4;                   // bu kadar saniye beklenirse ipucu çıkar (ilk dünyada)
+export const HINT_LATE = 8;                    // sonraki dünyalarda ipucu daha geç: oyuncu kendi bulsun
+export const HELP_STEP = 0.15, HELP_MAX = 3;   // aynı bölümde her kayıpta +%15 süre, en çok 3 kez
+export const DANGER_TIME = 2.8;                // çizgi üstünde bu kadar kalırsa kap doldu sayılır
+
+// Hayvan boyutları tüm dünyalarda aynı (zorluk dengesi bozulmasın)
+export const SIZES = [18, 24, 31, 39, 47, 56, 65, 75, 86, 98, 112];
+// Birleşme notaları (seviyeye göre)
+export const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093];
+
+// Yıldız eşikleri (kalan süre oranı): bunun altına düşünce 3. ve 2. yıldız kaybedilir.
+// Hem süre çubuğundaki göstergede hem kazanınca verilen yıldızda aynı değerler kullanılır.
+export const STAR_AT = [0.45, 0.2];
+// Süre oranını süre çubuğundaki x konumuna çevirir
+export const starX = (ratio) => 17 + (W - 34) * ratio;
+
+export const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
