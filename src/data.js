@@ -60,78 +60,119 @@ const spin = (rad, period, phase = 0) => ({ type: 'orbit', rad, period, phase })
 const FENCE = [{ x: 200, top: 340 }], FENCE_LOW = [{ x: 200, top: 420 }], FENCE_2 = [{ x: 200, top: 340 }, { x: 300, top: 440 }];
 
 // Bölümler. Zorluk "testere dişi": 2-3 bölüm zorlaşır, 1 bölüm nefes aldırır.
-// Kural: hedef ya "şu hayvanı yap" ya da "balonları kurtar"dır, ikisi aynı bölümde karışmaz. Balon 60 bölümün 11'inde var.
+// Kural: hedef ya "şu hayvanı yap" ya da "balonları kurtar"dır, ikisi aynı bölümde karışmaz.
 // Süre yok, atış hakkı (moves) var. Nişanı "tam isabet" ödüllendirir: doğrudan eşine değen atışın hakkı geri gelir.
 // Haklar ölçümle ayarlandı: SIM_AYAR=1 node tests/sim.mjs
+// id: kayıttaki yeri. HİÇ DEĞİŞMEZ; araya giren yeni bölüm en büyük id'den sonrakini alır (yoksa yıldızlar karışır).
 // L/n: yapılacak hayvan, goals: karışık hedef, cages: balondakiler, start: hazır bekleyenler [x, seviye], moves: atış hakkı,
 // w: kap genişliği, pegs: engeller, rocks: fosil kayalar, fences: çitler, k: hayvan büyüklüğü
 export const STAGES = [
   // --- Dünya 1: Çiftlik (tavşan zıplatır) ---
-  { moves: 5, L: 1, n: 1, pool: P0 },   // 1  öğretici: birleştir
-  { moves: 8, L: 2, n: 1, pool: P0 },   // 2  tavşanla tanışma
-  { moves: 7, L: 2, n: 2, pool: P1 },   // 3
-  { moves: 9, L: 3, n: 1, pool: P1 },   // 4  kediyle tanışma
-  { moves: 8, L: 3, n: 2, pool: P2 },   // 5
-  { moves: 4, pool: P0, cages: [cage(100, 400, 0), cage(300, 400, 0)] },   // 6  balonla tanışma
-  { moves: 8, L: 3, n: 1, pool: P1, fences: FENCE_LOW },   // 7  çitle tanışma
-  { moves: 8, L: 3, n: 2, pool: P2 },   // 8
-  { moves: 6, L: 3, n: 1, pool: P1, start: [[45, 2], [350, 1]] },   // 9  nefes: hazır bekleyenler
-  { moves: 11, L: 4, n: 1, pool: P2 },   // 10  dünya sonu
+  { id: 0, moves: 5, L: 1, n: 1, pool: P0 },   // 1  öğretici: birleştir
+  { id: 1, moves: 8, L: 2, n: 1, pool: P0 },   // 2  tavşanla tanışma
+  { id: 2, moves: 7, L: 2, n: 2, pool: P1 },   // 3
+  { id: 3, moves: 9, L: 3, n: 1, pool: P1 },   // 4  kediyle tanışma
+  { id: 60, moves: 5, L: 3, n: 1, pool: P1, start: [[60, 2], [340, 2]] },   // 5  iki tavşan hazır bekler
+  { id: 4, moves: 8, L: 3, n: 2, pool: P2 },   // 6
+  { id: 5, moves: 4, pool: P0, cages: [cage(100, 400, 0), cage(300, 400, 0)] },   // 7  balonla tanışma
+  { id: 61, moves: 8, L: 2, n: 3, pool: P1 },   // 8
+  { id: 6, moves: 8, L: 3, n: 1, pool: P1, fences: FENCE_LOW },   // 9  çitle tanışma
+  { id: 62, moves: 5, pool: P1, cages: [cage(95, 330, 0), cage(305, 330, 1), cage(200, 470, 0)] },   // 10  üç balon
+  { id: 7, moves: 8, L: 3, n: 2, pool: P2 },   // 11
+  { id: 8, moves: 6, L: 3, n: 1, pool: P1, start: [[45, 2], [350, 1]] },   // 12  nefes: hazır bekleyenler
+  { id: 63, moves: 9, L: 3, n: 2, pool: P2, fences: FENCE_LOW },   // 13
+  { id: 64, moves: 9, L: 3, n: 2, pool: P2, pegs: PEG_A },   // 14  kazıkla tanışma
+  { id: 65, moves: 7, pool: P1, cages: [cage(95, 400, 1, sway(30, 6)), cage(305, 400, 1)] },   // 15  sallanan balon
+  { id: 9, moves: 11, L: 4, n: 1, pool: P2 },   // 16  dünya sonu
   // --- Dünya 2: Orman (maymun eşleri buluşturur) ---
-  { moves: 8, L: 2, n: 3, pool: P1 },   // 11  nefes: yeni zincir
-  { moves: 10, L: 3, n: 1, pool: P1, pegs: PEG_A },   // 12  maymunla tanışma
-  { moves: 8, L: 3, n: 2, pool: P2 },   // 13
-  { moves: 5, pool: P1, cages: [cage(95, 380, 1, sway(35, 6)), cage(305, 380, 0)] },   // 14  sallanan balon
-  { moves: 10, L: 4, n: 2, pool: P3 },   // 15  nefes, pandayla tanışma
-  { moves: 12, L: 4, n: 1, pool: P2, fences: FENCE },   // 16
-  { moves: 10, L: 3, n: 3, pool: P2, w: 320 },   // 17
-  { moves: 11, L: 4, n: 1, pool: P2, pegs: PEG_SLIDE },   // 18  hareketli engel
-  { moves: 6, pool: P1, cages: [cage(95, 340, 0), cage(305, 340, 1), cage(305, 480, 0)] },   // 19  nefes: alttaki saklı
-  { moves: 12, L: 5, n: 1, pool: P3 },   // 20  dünya sonu, kaplan
+  { id: 10, moves: 8, L: 2, n: 3, pool: P1 },   // 17  nefes: yeni zincir
+  { id: 11, moves: 10, L: 3, n: 1, pool: P1, pegs: PEG_A },   // 18  maymunla tanışma
+  { id: 66, moves: 10, L: 3, n: 2, pool: P1, rocks: [rock(200, 573, 1)] },   // 19  fosille tanışma
+  { id: 12, moves: 8, L: 3, n: 2, pool: P2 },   // 20
+  { id: 13, moves: 5, pool: P1, cages: [cage(95, 380, 1, sway(35, 6)), cage(305, 380, 0)] },   // 21  sallanan balon
+  { id: 67, moves: 11, L: 3, n: 3, pool: P2, fences: FENCE_LOW },   // 22
+  { id: 14, moves: 10, L: 4, n: 2, pool: P3 },   // 23  nefes, pandayla tanışma
+  { id: 15, moves: 12, L: 4, n: 1, pool: P2, fences: FENCE },   // 24
+  { id: 68, moves: 5, pool: P2, cages: [cage(90, 350, 2), cage(310, 350, 1, bob(40, 6)), cage(200, 480, 0)] },   // 25
+  { id: 16, moves: 10, L: 3, n: 3, pool: P2, w: 320 },   // 26
+  { id: 69, moves: 12, L: 4, n: 2, pool: P3, pegs: PEG_A },   // 27
+  { id: 17, moves: 11, L: 4, n: 1, pool: P2, pegs: PEG_SLIDE },   // 28  hareketli engel
+  { id: 18, moves: 6, pool: P1, cages: [cage(95, 340, 0), cage(305, 340, 1), cage(305, 480, 0)] },   // 29  nefes: alttaki saklı
+  { id: 70, moves: 10, L: 4, n: 1, pool: P2, w: 320, rocks: [rock(200, 573, 2)] },   // 30
+  { id: 71, moves: 11, L: 4, n: 2, pool: P2, start: [[50, 2], [350, 3]] },   // 31  nefes
+  { id: 19, moves: 12, L: 5, n: 1, pool: P3 },   // 32  dünya sonu, kaplan
   // --- Dünya 3: Okyanus (yengeç küçükleri büyütür) ---
-  { moves: 7, L: 2, n: 3, pool: P1 },   // 21  nefes: yeni zincir
-  { moves: 6, L: 3, n: 1, pool: P2, fences: FENCE_LOW },   // 22
-  { moves: 8, L: 4, n: 1, pool: P2, start: [[50, 3], [350, 2]] },   // 23
-  { moves: 5, pool: P2, cages: [cage(95, 350, 2, bob(45, 6)), cage(305, 350, 1, bob(45, 6, 3))] },   // 24  inip çıkan balonlar
-  { moves: 11, L: 4, n: 2, pool: P3 },   // 25  nefes, ahtapotla tanışma
-  { moves: 11, goals: [{ L: 3, n: 1 }, { L: 4, n: 1 }], pool: P2 },   // 26
-  { moves: 13, L: 4, n: 1, pool: P2, fences: FENCE_2 },   // 27  iki çit
-  { moves: 13, L: 5, n: 1, pool: P4 },   // 28  yunusla tanışma
-  { moves: 7, pool: P1, cages: [cage(95, 360, 1, bob(40, 6)), cage(305, 360, 1)] },   // 29  nefes
-  { moves: 19, L: 5, n: 1, pool: P3, pegs: PEG_FINAL },   // 30  dünya sonu
+  { id: 20, moves: 7, L: 2, n: 3, pool: P1 },   // 33  nefes: yeni zincir
+  { id: 21, moves: 6, L: 3, n: 1, pool: P2, fences: FENCE_LOW },   // 34
+  { id: 72, moves: 10, L: 3, n: 2, pool: P1, pegs: [drum(200, 480)] },   // 35  davulla tanışma
+  { id: 22, moves: 8, L: 4, n: 1, pool: P2, start: [[50, 3], [350, 2]] },   // 36
+  { id: 23, moves: 5, pool: P2, cages: [cage(95, 350, 2, bob(45, 6)), cage(305, 350, 1, bob(45, 6, 3))] },   // 37  inip çıkan balonlar
+  { id: 73, moves: 12, L: 4, n: 1, pool: P2, pegs: [{ x: 115, y: 430, r: 13 }, { x: 285, y: 430, r: 13 }] },   // 38
+  { id: 24, moves: 11, L: 4, n: 2, pool: P3 },   // 39  nefes, ahtapotla tanışma
+  { id: 25, moves: 11, goals: [{ L: 3, n: 1 }, { L: 4, n: 1 }], pool: P2 },   // 40
+  { id: 74, moves: 11, L: 4, n: 2, pool: P3, rocks: [rock(100, 573, 2), rock(300, 573, 2)] },   // 41
+  { id: 26, moves: 13, L: 4, n: 1, pool: P2, fences: FENCE_2 },   // 42  iki çit
+  { id: 75, moves: 6, pool: P2, cages: [cage(90, 320, 1, sway(20, 5)), cage(310, 320, 2), cage(200, 450, 1, bob(35, 6))] },   // 43
+  { id: 27, moves: 13, L: 5, n: 1, pool: P4 },   // 44  yunusla tanışma
+  { id: 28, moves: 7, pool: P1, cages: [cage(95, 360, 1, bob(40, 6)), cage(305, 360, 1)] },   // 45  nefes
+  { id: 76, moves: 17, L: 4, n: 2, pool: P2, fences: FENCE_LOW },   // 46
+  { id: 77, moves: 16, L: 5, n: 1, pool: P4, pegs: [drum(200, 430)] },   // 47
+  { id: 78, moves: 10, pool: P1, rocks: [rock(95, 330, 1)], cages: [cage(95, 450, 1), cage(305, 450, 1)] },   // 48  kayanın altındaki balon
+  { id: 29, moves: 19, L: 5, n: 1, pool: P3, pegs: PEG_FINAL },   // 49  dünya sonu
   // --- Dünya 4: Kutup gecesi (kurt küçükleri çağırır). Usta oyuncu için: burada kaybetmek normal ---
-  { moves: 11, L: 3, n: 2, pool: P1 },   // 31  nefes: yeni zincir
-  { moves: 12, L: 4, n: 1, pool: P2, fences: FENCE },   // 32
-  { moves: 10, L: 3, n: 3, pool: P2, w: 330 },   // 33
-  { moves: 5, pool: P2, cages: [cage(100, 350, 2, spin(30, 6)), cage(300, 350, 1, spin(30, 6, 3))] },   // 34  dönen balonlar
-  { moves: 12, L: 4, n: 2, pool: P3 },   // 35  nefes, geyikle tanışma
-  { moves: 14, L: 4, n: 2, pool: P3, fences: FENCE },   // 36
-  { moves: 16, L: 5, n: 1, pool: P4, pegs: PEG_SLIDE },   // 37
-  { moves: 6, pool: P2, pegs: PEG_SLIDE, cages: [cage(90, 300, 2, sway(25, 5)), cage(310, 300, 1, spin(25, 6)), cage(310, 480, 2)] },   // 38
-  { moves: 14, L: 4, n: 2, pool: P2, start: [[50, 3], [350, 3]], fences: FENCE_LOW },   // 39  nefes
-  { moves: 29, L: 6, n: 1, pool: P4 },   // 40  dünya sonu
+  { id: 30, moves: 11, L: 3, n: 2, pool: P1 },   // 50  nefes: yeni zincir
+  { id: 31, moves: 12, L: 4, n: 1, pool: P2, fences: FENCE },   // 51
+  { id: 79, moves: 11, L: 3, n: 3, pool: P2, pegs: PEG_A },   // 52
+  { id: 32, moves: 10, L: 3, n: 3, pool: P2, w: 330 },   // 53
+  { id: 33, moves: 5, pool: P2, cages: [cage(100, 350, 2, spin(30, 6)), cage(300, 350, 1, spin(30, 6, 3))] },   // 54  dönen balonlar
+  { id: 80, moves: 16, L: 4, n: 2, pool: P2, rocks: [rock(200, 573, 2)] },   // 55
+  { id: 34, moves: 12, L: 4, n: 2, pool: P3 },   // 56  nefes, geyikle tanışma
+  { id: 35, moves: 14, L: 4, n: 2, pool: P3, fences: FENCE },   // 57
+  { id: 81, moves: 13, L: 5, n: 1, pool: P4, w: 330 },   // 58
+  { id: 36, moves: 16, L: 5, n: 1, pool: P4, pegs: PEG_SLIDE },   // 59
+  { id: 82, moves: 9, pool: P2, pegs: [drum(200, 470)], cages: [cage(90, 360, 2, bob(40, 6)), cage(310, 360, 2, bob(40, 6, 3))] },   // 60
+  { id: 37, moves: 6, pool: P2, pegs: PEG_SLIDE, cages: [cage(90, 300, 2, sway(25, 5)), cage(310, 300, 1, spin(25, 6)), cage(310, 480, 2)] },   // 61
+  { id: 38, moves: 14, L: 4, n: 2, pool: P2, start: [[50, 3], [350, 3]], fences: FENCE_LOW },   // 62  nefes
+  { id: 83, moves: 15, L: 4, n: 3, pool: P3 },   // 63  nefes
+  { id: 84, moves: 18, L: 5, n: 1, pool: P4, fences: FENCE_2 },   // 64
+  { id: 85, moves: 18, L: 4, n: 2, pool: P2, pegs: PEG_FINAL },   // 65
+  { id: 39, moves: 29, L: 6, n: 1, pool: P4 },   // 66  dünya sonu
   // --- Dünya 5: Safari (mirket yerden bir küçük çıkarır; davul zıplatır) ---
-  { moves: 7, L: 2, n: 3, pool: P1 },   // 41  nefes: yeni zincir, mirketle tanışma
-  { moves: 10, L: 3, n: 2, pool: P1, pegs: [drum(200, 470)] },   // 42  davulla tanışma
-  { moves: 9, L: 3, n: 3, pool: P2 },   // 43
-  { moves: 5, pool: P1, pegs: [drum(200, 480)], cages: [cage(85, 330, 1, bob(35, 6)), cage(315, 330, 1, bob(35, 6, 3))] },   // 44
-  { moves: 11, L: 4, n: 2, pool: P3 },   // 45  nefes, flamingoyla tanışma
-  { moves: 11, L: 4, n: 1, pool: P2, pegs: [drum(120, 450), drum(280, 450)] },   // 46  iki davul
-  { moves: 16, L: 5, n: 1, pool: P4, fences: FENCE_LOW },   // 47  aslanla tanışma
-  { moves: 7, pool: P2, pegs: [drum(200, 440, sway(60, 5))], cages: [cage(85, 320, 2), cage(315, 320, 1, sway(20, 5)), cage(315, 490, 1)] },   // 48  gezen davul
-  { moves: 10, L: 4, n: 2, pool: P2, start: [[50, 3], [350, 3]] },   // 49  nefes
-  { moves: 34, L: 6, n: 1, pool: P4, pegs: [drum(200, 470)] },   // 50  dünya sonu
+  { id: 40, moves: 7, L: 2, n: 3, pool: P1 },   // 67  nefes: yeni zincir, mirketle tanışma
+  { id: 41, moves: 10, L: 3, n: 2, pool: P1, pegs: [drum(200, 470)] },   // 68
+  { id: 86, moves: 8, L: 3, n: 2, pool: P2, pegs: [drum(110, 460), drum(290, 460)] },   // 69
+  { id: 42, moves: 9, L: 3, n: 3, pool: P2 },   // 70
+  { id: 43, moves: 5, pool: P1, pegs: [drum(200, 480)], cages: [cage(85, 330, 1, bob(35, 6)), cage(315, 330, 1, bob(35, 6, 3))] },   // 71
+  { id: 87, moves: 16, L: 4, n: 2, pool: P2, pegs: [drum(200, 440, sway(80, 5))] },   // 72  gezen davul
+  { id: 44, moves: 11, L: 4, n: 2, pool: P3 },   // 73  nefes, flamingoyla tanışma
+  { id: 45, moves: 11, L: 4, n: 1, pool: P2, pegs: [drum(120, 450), drum(280, 450)] },   // 74  iki davul
+  { id: 88, moves: 12, L: 5, n: 1, pool: P3, rocks: [rock(120, 573, 3), rock(280, 573, 2)] },   // 75
+  { id: 46, moves: 16, L: 5, n: 1, pool: P4, fences: FENCE_LOW },   // 76  aslanla tanışma
+  { id: 89, moves: 5, pool: P1, fences: FENCE_LOW, cages: [cage(90, 350, 1, sway(20, 5)), cage(310, 350, 0, bob(35, 6)), cage(310, 490, 1)] },   // 77
+  { id: 47, moves: 7, pool: P2, pegs: [drum(200, 440, sway(60, 5))], cages: [cage(85, 320, 2), cage(315, 320, 1, sway(20, 5)), cage(315, 490, 1)] },   // 78  gezen davul
+  { id: 48, moves: 10, L: 4, n: 2, pool: P2, start: [[50, 3], [350, 3]] },   // 79  nefes
+  { id: 90, moves: 15, L: 4, n: 3, pool: P3, w: 340 },   // 80  nefes
+  { id: 91, moves: 20, L: 5, n: 1, pool: P4, pegs: [drum(200, 400), { x: 115, y: 490, r: 12 }, { x: 285, y: 490, r: 12 }] },   // 81
+  { id: 92, moves: 10, L: 4, n: 2, pool: P2, start: [[50, 2], [200, 3], [350, 2]] },   // 82
+  { id: 49, moves: 34, L: 6, n: 1, pool: P4, pegs: [drum(200, 470)] },   // 83  dünya sonu
   // --- Dünya 6: Dinozorlar (pterodaktil eline bir arkadaşını getirir; fosil kayalar) ---
-  { moves: 10, L: 2, n: 4, pool: P1 },   // 51  nefes: yeni zincir, pterodaktille tanışma
-  { moves: 7, L: 3, n: 2, pool: P1, rocks: [rock(200, 573, 2)] },   // 52  fosille tanışma
-  { moves: 8, L: 3, n: 3, pool: P2, w: 330 },   // 53
-  { moves: 10, pool: P1, rocks: [rock(95, 330, 1)], cages: [cage(95, 450, 1), cage(305, 360, 1, bob(35, 6))] },   // 54  kayanın altındaki balon
-  { moves: 11, L: 4, n: 2, pool: P3 },   // 55  nefes, stegoyla tanışma
-  { moves: 16, L: 4, n: 2, pool: P2, rocks: [rock(100, 573, 2), rock(300, 573, 2)], fences: FENCE_LOW },   // 56
-  { moves: 15, L: 5, n: 1, pool: P4, pegs: PEG_SLIDE },   // 57  T-rex ile tanışma
-  { moves: 12, pool: P2, rocks: [rock(200, 420, 1)], cages: [cage(90, 330, 2, sway(20, 5)), cage(310, 330, 1, spin(25, 6)), cage(200, 520, 1)] },   // 58
-  { moves: 9, L: 4, n: 2, pool: P2, start: [[50, 3], [350, 3]], rocks: [rock(200, 573, 2)] },   // 59  nefes
-  { moves: 23, L: 6, n: 1, pool: P4, rocks: [rock(120, 573, 3), rock(280, 573, 3)] },   // 60  oyunun sonu
+  { id: 50, moves: 10, L: 2, n: 4, pool: P1 },   // 84  nefes: yeni zincir, pterodaktille tanışma
+  { id: 51, moves: 7, L: 3, n: 2, pool: P1, rocks: [rock(200, 573, 2)] },   // 85
+  { id: 93, moves: 9, L: 3, n: 3, pool: P2, rocks: [rock(100, 573, 1), rock(300, 573, 1)] },   // 86
+  { id: 52, moves: 8, L: 3, n: 3, pool: P2, w: 330 },   // 87
+  { id: 53, moves: 10, pool: P1, rocks: [rock(95, 330, 1)], cages: [cage(95, 450, 1), cage(305, 360, 1, bob(35, 6))] },   // 88
+  { id: 94, moves: 15, L: 4, n: 2, pool: P2, pegs: [drum(200, 480)] },   // 89
+  { id: 54, moves: 11, L: 4, n: 2, pool: P3 },   // 90  nefes, stegoyla tanışma
+  { id: 55, moves: 16, L: 4, n: 2, pool: P2, rocks: [rock(100, 573, 2), rock(300, 573, 2)], fences: FENCE_LOW },   // 91
+  { id: 95, moves: 13, pool: P2, rocks: [rock(80, 320, 1)], cages: [cage(125, 460, 1), cage(310, 330, 2, spin(25, 6)), cage(300, 480, 1)] },   // 92
+  { id: 56, moves: 15, L: 5, n: 1, pool: P4, pegs: PEG_SLIDE },   // 93  T-rex ile tanışma
+  { id: 96, moves: 14, L: 5, n: 1, pool: P3, w: 330 },   // 94
+  { id: 57, moves: 12, pool: P2, rocks: [rock(200, 420, 1)], cages: [cage(90, 330, 2, sway(20, 5)), cage(310, 330, 1, spin(25, 6)), cage(200, 520, 1)] },   // 95
+  { id: 58, moves: 9, L: 4, n: 2, pool: P2, start: [[50, 3], [350, 3]], rocks: [rock(200, 573, 2)] },   // 96  nefes
+  { id: 97, moves: 12, L: 4, n: 3, pool: P3, rocks: [rock(200, 573, 3)] },   // 97  nefes
+  { id: 98, moves: 17, L: 5, n: 1, pool: P4, pegs: PEG_FINAL },   // 98
+  { id: 99, moves: 21, L: 5, n: 2, pool: P4, fences: FENCE_LOW },   // 99
+  { id: 59, moves: 23, L: 6, n: 1, pool: P4, rocks: [rock(120, 573, 3), rock(280, 573, 3)] },   // 100  oyunun sonu
 ];
 // items: ekranda gösterilen hedefler (yapılacak hayvanlar + balondan kurtarılacaklar)
 export function prepStage(s) {
@@ -162,4 +203,7 @@ export const WORLDS = [
   { ground: '#8E6488', dark: '#6D4A6C', sky: ['#54468A', '#FFAE86'],                                                        // Dinozorlar: yanardağ akşamı
     rim: ['#8C6A9E', '#4A325C'], animals: [0, 1, 2], hills: ['#55784C', '#6A9158'] },
 ];
-export const worldOf = (i) => Math.min(WORLDS.length - 1, Math.floor(i / 10));
+// Dünyaların bölüm sayıları ve ilk bölümleri
+const COUNTS = [16, 16, 17, 17, 17, 17];
+export const firstOf = (k) => COUNTS.slice(0, k).reduce((a, n) => a + n, 0);
+export const worldOf = (i) => { let k = 0; while (k < WORLDS.length - 1 && i >= firstOf(k + 1)) k++; return k; };

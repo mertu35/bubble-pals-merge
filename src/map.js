@@ -1,7 +1,7 @@
 // Harita: aşağıdan yukarı kaydırılan yol, dünya bölgeleri, süsler, bölüm düğümleri
 
 import { W, H } from './config.js';
-import { STAGES, WORLDS, worldOf } from './data.js';
+import { STAGES, WORLDS, worldOf, firstOf } from './data.js';
 import { drawIcon } from './art.js';
 import { S, useWorld } from './state.js';
 import { V } from './view.js';
@@ -20,8 +20,8 @@ export const clampScroll = (s) => Math.max(0, Math.min(MAP_MAX, s));
 export const focusScroll = (i) => clampScroll(i * STEP - (MAP_BASE - H * 0.55));
 
 // Dünya bölgelerinin içerik koordinatları: [alt, üst]
-const worldSpan = (k) => [k === 0 ? 1e4 : -(k * 10 - 0.5) * STEP,
-  k === WORLDS.length - 1 ? -1e5 : -(k * 10 + 9.5) * STEP];
+const worldSpan = (k) => [k === 0 ? 1e4 : -(firstOf(k) - 0.5) * STEP,
+  k === WORLDS.length - 1 ? -1e5 : -(firstOf(k + 1) - 0.5) * STEP];
 
 // Sabit tohumlu rastgele süsler (her açılışta aynı yerde dursun)
 let seed = 7;
@@ -31,7 +31,7 @@ for (let k = 0; k < WORLDS.length; k++) {
   const [bot, top] = worldSpan(k);
   const lo = Math.min(bot, 420), hi = Math.max(top, -((STAGES.length - 0.5) * STEP + END_H + 160));
   const types = k === 0 ? ['fence', 'hay', 'tuft', 'tuft'] : k === 1 ? ['palm', 'bush', 'flower', 'palm'] : k === 2 ? ['wave', 'wave', 'bubble'] : k === 3 ? ['pine', 'pine', 'drift'] : k === 4 ? ['acacia', 'acacia', 'dry', 'rock'] : ['fern', 'fern', 'bone', 'egg'];
-  for (let n = 0, tries = 0; n < 120 && tries < 1500; tries++) {
+  for (let n = 0, tries = 0; n < 200 && tries < 2500; tries++) {
     const y = hi + rnd() * (lo - hi), x = -420 + rnd() * (W + 840);                  // yanlar: geniş ekranda görünür
     if (Math.abs(x - pathX(-y / STEP)) < 75) continue;   // yolun üstüne koyma
     DECOR.push({ k, x, y, t: types[Math.floor(rnd() * types.length)], s: 0.8 + rnd() * 0.5 }); n++;
@@ -156,7 +156,7 @@ export function renderMap() {
   const top = S.walk ? Math.min(S.walk.from, unlockedUpTo()) : unlockedUpTo();   // yıldız varana dek kilitli görünür
   drawWorldSign(0, MAP_BASE + 92 + S.mapScroll, false);
   for (let k = 1; k < WORLDS.length; k++)                 // yolun boş tarafına
-    drawWorldSign(k, MAP_BASE + worldSpan(k)[0] + S.mapScroll, top < k * 10, pathX(k * 10 - 0.5) > W / 2 ? 105 : W - 105);
+    drawWorldSign(k, MAP_BASE + worldSpan(k)[0] + S.mapScroll, top < firstOf(k), pathX(firstOf(k) - 0.5) > W / 2 ? 105 : W - 105);
 
   // bölüm düğümleri
   for (let i = 0; i < STAGES.length; i++) {

@@ -1,7 +1,7 @@
 // Oyun kuralları: bölüm başlatma, bırakma, birleşme, kazanma/kaybetme, zaman akışı, butonlar
 
 import { W, FULL_W, HOVER_Y, STICKER_TIME, SUBSTEPS, DANGER_TIME, COMBO_TIME, HINT_AFTER, HINT_LATE, DROP_GAP, HELP_STEP, HELP_MAX, STAR_AT, PERFECT, LOW_MOVES, starX } from './config.js';
-import { STAGES, ENDLESS, worldOf, pegAt } from './data.js';
+import { STAGES, ENDLESS, worldOf, firstOf, pegAt } from './data.js';
 import { S, useWorld } from './state.js';
 import { V } from './view.js';
 import { step } from './physics.js';
@@ -229,10 +229,12 @@ export function win() {
   const ratio = S.movesLeft / S.stageMoves;
   S.help = 0;
   S.wonStars = ratio >= STAR_AT[0] ? 3 : ratio >= STAR_AT[1] ? 2 : 1;
-  S.opened = S.save.stars[S.stageIdx] ? -1 : S.stageIdx;
+  const first = !S.save.stars[S.stageIdx];
+  S.opened = first && S.stageIdx === unlockedUpTo() ? S.stageIdx : -1;   // sadece yolun ucunda kilit açılır
   const extra = Math.max(0, S.wonStars - S.save.stars[S.stageIdx]);
   S.wonCoins = extra ? extra * STAR_COINS : REPLAY_COINS; addCoins(S.wonCoins);
   if (S.wonStars > S.save.stars[S.stageIdx]) S.save.stars[S.stageIdx] = S.wonStars;
+  S.finished = first && allDone();
   writeSave();
   if (YT) { YT.engagement.sendScore({ value: totalStars() }).catch(() => {}); }
   confetti(); haptic([25, 50, 25, 50, 60]);
@@ -280,7 +282,7 @@ export function update(dt) {
     // bekleme sayacı: parmak ya da fare oynayınca sıfırlanır
     if (S.aimX !== S.idleX) { S.idleX = S.aimX; S.idleT = 0; }
     S.idleT += dt;
-    S.hint = S.started && S.idleT > (S.stageIdx < 10 && !S.stage.endless ? HINT_AFTER : HINT_LATE) ? findHint() : null;
+    S.hint = S.started && S.idleT > (S.stageIdx < firstOf(1) && !S.stage.endless ? HINT_AFTER : HINT_LATE) ? findHint() : null;
   }
   updateSquash(dt);
   if (S.state === 'play') {
@@ -350,7 +352,7 @@ export function buttons() {
   if (S.state === 'end') return [{ x: W / 2, y: 560, r: 52, act: toMap, icon: 'play', main: true }];
   if (S.state === 'win') {
     return [                                  // kazanınca hep haritaya dönülür (oyun yeni bittiyse önce kutlama)
-      { x: W / 2 + 20, y: 470, r: 52, act: S.opened >= 0 && allDone() ? toEnd : toMap, icon: 'play', main: true },
+      { x: W / 2 + 20, y: 470, r: 52, act: S.finished ? toEnd : toMap, icon: 'play', main: true },
       { x: W / 2 - 95, y: 470, r: 34, act: () => startStage(S.stageIdx), icon: 'retry' },
     ];
   }

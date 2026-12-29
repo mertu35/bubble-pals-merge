@@ -49,6 +49,7 @@ export const S = {
   // harita kaydırma
   walk: null,                                  // yeni kilit açılışı: { from, t } yıldız from -> from+1 yürür
   opened: -1,                                  // bu kazanışta ilk kez geçilen bölüm
+  finished: false,                             // bu kazanışla bütün bölümler bitti
   mapScroll: 0, mapVel: 0, mapGoal: null,
 
   // ses / duraklatma

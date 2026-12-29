@@ -22,7 +22,7 @@ function mergeWallet(d) {
 function merge(s) {
   try {
     const d = JSON.parse(s || '{}') || {};
-    if (Array.isArray(d.stars)) S.save.stars = STAGES.map((_, i) => Math.max(S.save.stars[i], Math.min(3, d.stars[i] | 0)));
+    if (Array.isArray(d.stars)) S.save.stars = STAGES.map((s, i) => Math.max(S.save.stars[i], Math.min(3, d.stars[s.id] | 0)));   // kayıtta yıldızlar bölüm kimliğine göre dizili
     const seen = Array.isArray(d.seen) ? d.seen : d.seen ? [d.seen] : [];   // sayı: eski kayıt biçimi
     S.save.seen = CHAINS.map((_, k) => Math.max(1, S.save.seen[k], seen[k] | 0));
     S.save.best = Math.max(S.save.best, Math.floor(+d.best) || 0);   // sonsuz mod rekoru
@@ -40,10 +40,15 @@ const load = () => loading || (loading = YT.game.loadData()
   .catch(() => {})
   .then(() => { loading = null; return loaded; }));
 
+// Kaydedilecek metin: yıldızlar kimlik sırasında (bölümlerin yeri değişse de eski kayıtlar geçerli kalır)
+function pack() {
+  const stars = []; STAGES.forEach((s, i) => { stars[s.id] = S.save.stars[i]; });
+  return JSON.stringify({ ...S.save, stars });
+}
 export async function writeSave() {
   S.dirty = false;
-  if (!YT) { try { localStorage.setItem(KEY, JSON.stringify(S.save)); } catch (e) {} return; }
-  try { if (loaded || await load()) await YT.game.saveData(JSON.stringify(S.save)); } catch (e) {}
+  if (!YT) { try { localStorage.setItem(KEY, pack()); } catch (e) {} return; }
+  try { if (loaded || await load()) await YT.game.saveData(pack()); } catch (e) {}
 }
 
 export async function loadSave() {
@@ -52,7 +57,7 @@ export async function loadSave() {
   for (let n = 0; n < 3 && !(await load()); n++) await new Promise((r) => setTimeout(r, 400));
 }
 
-// Açık olan son bölüm: yıldız alınmamış ilk bölüm
-export const unlockedUpTo = () => { let i = 0; while (i < STAGES.length - 1 && S.save.stars[i] > 0) i++; return i; };
+// Açık olan son bölüm: yıldız alınmış en ileri bölümden sonraki. Araya sonradan giren bölümler de açık sayılır, kimsenin yolu kapanmaz
+export const unlockedUpTo = () => { let i = STAGES.length - 1; if (S.save.stars[i]) return i; while (i > 0 && !S.save.stars[i - 1]) i--; return i; };
 export const totalStars = () => S.save.stars.reduce((a, b) => a + b, 0);
 export const allDone = () => S.save.stars.every((n) => n > 0);
