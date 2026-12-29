@@ -1,6 +1,6 @@
 // Oyun kuralları: bölüm başlatma, bırakma, birleşme, kazanma/kaybetme, zaman akışı, butonlar
 
-import { W, FULL_W, HOVER_Y, STICKER_TIME, SUBSTEPS, DANGER_TIME, COMBO_TIME, HINT_AFTER, HINT_LATE, DROP_GAP, HELP_STEP, HELP_MAX, STAR_AT, PERFECT, starX } from './config.js';
+import { W, FULL_W, HOVER_Y, STICKER_TIME, SUBSTEPS, DANGER_TIME, COMBO_TIME, HINT_AFTER, HINT_LATE, DROP_GAP, HELP_STEP, HELP_MAX, STAR_AT, PERFECT, LOW_MOVES, starX } from './config.js';
 import { STAGES, ENDLESS, worldOf, pegAt } from './data.js';
 import { S, useWorld } from './state.js';
 import { V } from './view.js';
@@ -51,9 +51,9 @@ export function startStage(i, stage = STAGES[i], world = worldOf(i)) {
   S.stage.items.forEach((g, k) => setTimeout(() => { if (S.state === 'play' && S.stageIdx === i) animalSound(g.L, 0.8); }, 250 + k * 700));  // hedefi sesle de tanıt
   S.dropCount = 0; S.made = 0; S.started = false; S.dangerT = 0; S.cooldown = 0.3;
   if (S.helpStage !== i) { S.helpStage = i; S.help = 0; }
-  S.stageTime = S.stage.time * (1 + HELP_STEP * S.help);   // kaybedip tekrar deneyene ek süre
+  S.stageMoves = Math.ceil(S.stage.moves * (1 + HELP_STEP * S.help));   // kaybedip tekrar deneyene ek hak
   S.combo = 0; S.comboT = 0; S.floats = []; S.idleT = 0; S.hint = null; S.costFx = null;
-  S.timeLeft = S.stageTime; S.lastTick = 0; S.introT = 0; S.starLost = [false, false]; S.starFx = []; S.pegT = 0;
+  S.movesLeft = S.stageMoves; S.outT = 0; S.introT = 0; S.starLost = [false, false]; S.starFx = []; S.pegT = 0;
   S.cur = randLevel(); S.next = randLevel(); S.aimX = W / 2;
   S.state = 'play';
 }
@@ -80,14 +80,14 @@ export function clampX(x, L) {
   return Math.max(S.BOX.l + r, Math.min(S.BOX.r - r, x));
 }
 export function drop() {
-  if (S.state !== 'play' || S.cooldown > 0 || S.tool) return;
+  if (S.state !== 'play' || S.cooldown > 0 || S.tool || S.movesLeft <= 0) return;
   // gözle görülmeyen minik sapma: kusursuz üst üste dizilmeyi engeller
   const jitter = (Math.random() - 0.5) * 1.5;
   S.bodies.push({ x: clampX(S.aimX, S.cur) + jitter, y: HOVER_Y, vx: 0, vy: 0, a: 0, w: 0, L: S.cur, r: S.LEVELS[S.cur].r, age: 0, fresh: true, dead: false, sq: 0, sv: 0, ph: Math.random() * 3.4 });
   if (S.stage.endless) S.combo = S.comboT = 0;   // puan katlayan kombo tek atışın zinciridir, hızlı yağdırmak sayılmaz
   if (S.cur === 0) collect(0, clampX(S.aimX, 0), HOVER_Y);   // en küçük hayvan birleşerek doğmaz, bırakılınca sayılır
   S.dropCount++; S.started = true; S.introT = 99; S.idleT = 0; S.hint = null;
-  if (S.stage.cost) { S.costFx = { from: S.timeLeft, t: 0 }; S.timeLeft -= S.stage.cost; }   // her atış süreden bir parça yer
+  if (!S.stage.endless) { S.costFx = { from: S.movesLeft, t: 0 }; S.movesLeft--; if (S.movesLeft <= LOW_MOVES) sfx.tick(); }
   S.cur = S.next; S.next = randLevel();
   S.cooldown = DROP_GAP;
   sfx.drop();
@@ -149,12 +149,11 @@ function updateSquash(dt) {
   }
 }
 
-// Tam isabet: bırakılan hayvan ilk eşine değdi -> atışın yediği süre fazlasıyla geri gelir
+// Tam isabet: bırakılan hayvan ilk eşine değdi -> atışın hakkı geri gelir
 function perfect(x, y) {
-  const gain = (S.stage.cost || 0) * PERFECT;
-  if (!gain) return;
-  S.costFx = { from: S.timeLeft, t: 0, gain: true };
-  S.timeLeft = Math.min(S.stageTime, S.timeLeft + gain);
+  if (S.stage.endless) return;
+  S.costFx = { from: S.movesLeft, t: 0, gain: true };
+  S.movesLeft = Math.min(S.stageMoves, S.movesLeft + PERFECT);
   S.floats.push({ x: Math.max(50, Math.min(W - 50, x)), y: y - 48, perfect: true, t: 0 });
   burst(x, y, '#7BE38B', 10, 220); sfx.perfect();
 }
@@ -215,7 +214,7 @@ function checkWin() {
 
 export function win() {
   S.state = 'win'; S.overT = 0;
-  const ratio = S.timeLeft / S.stageTime;
+  const ratio = S.movesLeft / S.stageMoves;
   S.help = 0;
   S.wonStars = ratio >= STAR_AT[0] ? 3 : ratio >= STAR_AT[1] ? 2 : 1;
   S.opened = S.save.stars[S.stageIdx] ? -1 : S.stageIdx;
@@ -279,19 +278,22 @@ export function update(dt) {
         b.r = from + (to - from) * b.grow;
       }
     }
-    // süre: ilk hayvan bırakılınca başlar
-    if (S.started) {
-      S.timeLeft -= dt;
-      const rr = S.timeLeft / S.stageTime;
+    if (!S.stage.endless) {
+      const rr = S.movesLeft / S.stageMoves;
       STAR_AT.forEach((thr, k) => {
-        if (!S.starLost[k] && rr < thr) {          // yıldız kaybedildi: çubuktan düşer
+        if (S.starLost[k]) { if (rr >= thr) S.starLost[k] = false; }   // geri gelen hak yıldızı da kurtarabilir
+        else if (rr < thr && (rr <= 0 || S.outT > 0 || S.bodies.every((b) => b.age > 0.9 || !b.fresh))) {   // son atış tam isabet olabilir: sonucu bekle
           S.starLost[k] = true; sfx.starLoss();
           S.starFx.push({ x: starX(thr), y: 19, vx: (Math.random() - 0.5) * 60, vy: -160, rot: 0, t: 0 });
         }
       });
-      const sec = Math.ceil(S.timeLeft);
-      if (sec <= 5 && sec > 0 && sec !== S.lastTick) { S.lastTick = sec; sfx.tick(); }
-      if (S.timeLeft <= 0) { S.timeLeft = 0; fail('time'); }
+      // hak bitti: son birleşmeler tamamlanıp hayvanlar durulunca kaybedilir
+      if (S.movesLeft > 0) S.outT = 0;
+      else {
+        S.outT += dt;
+        const moving = S.powers.length || S.comboT > 0 || S.bodies.some((b) => b.age < 1 || Math.hypot(b.vx, b.vy) > 40);
+        if ((S.outT > 1.2 && !moving) || S.outT > 7) fail('moves');
+      }
     }
     // kap doldu mu?
     let danger = false;

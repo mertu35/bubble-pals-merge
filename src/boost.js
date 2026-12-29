@@ -11,10 +11,10 @@ import { sfx, haptic } from './audio.js';
 
 export const FROM_STAGE = 3;                       // 4. bölümden itibaren: önce oyun öğrenilsin
 export const STAR_COINS = 10, REPLAY_COINS = 3;    // her yeni yıldız; geçilmiş bölümü yeniden kazanmak
-export const GIFT_COINS = 30, ADD_TIME = 10;
-export const PER_STAGE = 2;                        // aynı bölümde her güçlendirici en çok iki kez: altını olan süreyi sonsuza uzatamasın
+export const GIFT_COINS = 30, ADD_MOVES = 3;
+export const PER_STAGE = 2;                        // aynı bölümde her güçlendirici en çok iki kez: altını olan hakkı sonsuza uzatamasın
 export const BOOSTS = {                            // price: elde kalmayınca altınla anında alınır
-  time: { price: 30, icon: 'clock', fill: '#FF9FB0', edge: '#D0607A' },    // süreye 10 saniye
+  time: { price: 30, icon: 'moves', label: '+3', fill: '#FF9FB0', edge: '#D0607A' },   // 3 atış hakkı (adı eski kayıtlar için 'time' kaldı)
   hammer: { price: 40, icon: 'hammer', fill: '#FFC861', edge: '#C98A12' },  // seçilen hayvanı kaldırır
   pick: { price: 25, icon: 'hand', fill: '#8FD3FF', edge: '#3F8FC9' },      // eldeki hayvanı seçtirir
   shake: { price: 20, icon: 'shake', fill: '#A5E08C', edge: '#5B9E43' },    // kabı sallar
@@ -27,8 +27,8 @@ export const boostsOn = () => !S.stage.endless && S.stageIdx >= FROM_STAGE;
 export const pickOptions = () => [...new Set(S.stage.pool)].sort();
 function usable(k) {
   if ((S.used[k] || 0) >= PER_STAGE) return false;
-  if (k === 'time') return S.started && S.timeLeft < S.stageTime - 3;
-  if (k === 'pick') return pickOptions().length > 1;
+  if (k === 'time') return S.started && S.movesLeft <= S.stageMoves - ADD_MOVES;
+  if (k === 'pick') return S.movesLeft > 0 && pickOptions().length > 1;
   return S.bodies.length > (k === 'shake' ? 1 : 0);
 }
 function pay(k) {
@@ -43,10 +43,10 @@ export function useBoost(k) {
   if (k === 'hammer' || k === 'pick') { S.tool = k; return; }   // seçim bitene kadar oyun durur, seçince ödenir
   pay(k);
   if (k === 'time') {
-    S.costFx = { from: S.timeLeft, t: 0, gain: true };
-    S.timeLeft = Math.min(S.stageTime, S.timeLeft + ADD_TIME);
-    STAR_AT.forEach((thr, i) => { if (S.timeLeft / S.stageTime >= thr) S.starLost[i] = false; });   // düşen yıldız geri gelir
-    S.lastTick = 0; sfx.record();
+    S.costFx = { from: S.movesLeft, t: 0, gain: true };
+    S.movesLeft = Math.min(S.stageMoves, S.movesLeft + ADD_MOVES);
+    STAR_AT.forEach((thr, i) => { if (S.movesLeft / S.stageMoves >= thr) S.starLost[i] = false; });   // düşen yıldız geri gelir
+    S.outT = 0; sfx.record();
   } else {
     for (const b of S.bodies) { b.vy -= 380 + Math.random() * 160; b.vx += (Math.random() - 0.5) * 520; b.w += (Math.random() - 0.5) * 8; b.sv -= 4; }
     S.shake = 9; sfx.power('hop'); haptic([20, 30, 20]);
@@ -95,7 +95,8 @@ export function drawBoosts() {
     ctx.globalAlpha = ok ? 1 : 0.5;
     circleBtn(b.x, b.y, b.r, B.fill, B.edge);
     const wig = b.boost === 'shake' && ok ? Math.sin(S.time * 14) * 0.1 * Math.max(0, Math.sin(S.time * 1.7)) : 0;
-    drawIcon(ctx, B.icon, b.x, b.y - 1, b.r * 0.62, wig);
+    drawIcon(ctx, B.icon, b.x - (B.label ? b.r * 0.4 : 0), b.y - 1, b.r * (B.label ? 0.46 : 0.62), wig);
+    if (B.label) { ctx.font = `900 ${Math.round(b.r * 0.72)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#FFF'; ctx.fillText(B.label, b.x + b.r * 0.38, b.y); }
     ctx.font = '900 13px system-ui,sans-serif'; ctx.textBaseline = 'middle';
     if (n > 0) {                                   // elde kaç tane var
       ctx.beginPath(); ctx.arc(b.x + b.r * 0.8, b.y - b.r * 0.72, 10, 0, 7); ctx.fillStyle = '#35B957'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#FFF'; ctx.stroke();

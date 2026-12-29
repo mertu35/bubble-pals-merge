@@ -17,13 +17,14 @@ export const S = {
   cages: [],                                   // balondaki hayvanlar: { x, y, L, r, move?, done }
   powers: [],                                  // o an çalışan hayvan güçleri (powers.js)
   prog: [], heard: new Set(),
-  dangerT: 0, dropCount: 0, made: 0, timeLeft: 0, started: false, overT: 0, introT: 0,
-  stageTime: 0,                                // bölümün süresi (tekrar deneyene ek süre dahil)
+  dangerT: 0, dropCount: 0, made: 0, movesLeft: 0, started: false, overT: 0, introT: 0,
+  stageMoves: 0,                                // bölümün atış hakkı (tekrar deneyene ek hak dahil)
+  outT: 0,                                     // hak bittikten sonra hayvanların durulması beklenir
   helpStage: -1, help: 0,                      // aynı bölümde üst üste kayıp sayısı
   combo: 0, comboT: 0, floats: [],             // kombo sayacı ve uçan "×2" yazıları
-  costFx: null,                                // atışın yediği süre parçası (kırmızı yanıp söner)
+  costFx: null,                                // harcanan ya da geri gelen hak (çubukta yanıp söner)
   idleT: 0, idleX: 0, hint: null,              // bekleyen oyuncuya gösterilen hayvan
-  wonStars: 0, failReason: 'time', lastTick: 0, pressing: false,
+  wonStars: 0, failReason: 'moves', pressing: false,
   time: 0,                                     // toplam geçen süre (animasyonlar için)
 
   // ana menü

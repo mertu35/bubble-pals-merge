@@ -38,7 +38,7 @@ if (!YT) window.__app = {
 // ---------- Test kancası: tarayıcı konsolundan oyunu sürmek için; YouTube'da kapalı ----------
 if (!YT) window.__game = {
   get state() { return S.state; }, get stage() { return S.stageIdx; }, get made() { return S.made; },
-  get timeLeft() { return S.timeLeft; }, get stageTime() { return S.stageTime; },
+  get movesLeft() { return S.movesLeft; }, get stageMoves() { return S.stageMoves; },
   get bodies() { return S.bodies.length; },
   get list() { return S.bodies.map((b) => ({ x: +b.x.toFixed(1), y: +b.y.toFixed(1), r: b.r, L: b.L, w: +b.w.toFixed(2) })); },
   get stars() { return S.save.stars.slice(); }, get curL() { return S.cur; },

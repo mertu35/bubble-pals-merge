@@ -468,12 +468,9 @@ const ICON = {
     line(g, 0.2, -0.02, 0.2, 0.2, '#C9C2CE', 0.06); line(g, 0.45, 0.02, 0.45, 0.2, '#C9C2CE', 0.06);
     box(g, -0.36, 0.7, 0.98, 0.3, 0.12); g.fillStyle = '#FF7D92'; g.fill(); g.strokeStyle = INK; g.lineWidth = 0.09; g.stroke();
   },
-  clock: (g) => {                                 // çalar saat
-    both((s) => { line(g, s * 0.42, 0.7, s * 0.62, 0.96, '#B03A4C', 0.16); oval(g, s * 0.56, -0.7, 0.34, 0.24, '#FFC93C', s * 0.65, '#C48A12', 0.07); });
-    line(g, 0, -0.82, 0, -0.96, '#B03A4C', 0.14);
-    oval(g, 0, 0.04, 0.8, 0.8, '#FF6B7D', 0, '#B03A4C', 0.08); oval(g, 0, 0.04, 0.6, 0.6, '#FFF', 0, '#B03A4C', 0.04);
-    for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; oval(g, Math.cos(a) * 0.47, 0.04 + Math.sin(a) * 0.47, 0.045, 0.045, '#C9C2CE'); }
-    line(g, 0, 0.04, 0, -0.3, INK, 0.1); line(g, 0, 0.04, 0.24, 0.16, INK, 0.1); oval(g, 0, 0.04, 0.07, 0.07, INK);
+  moves: (g) => {                                 // atış hakkı: aşağı bırakılan top
+    oval(g, 0, -0.38, 0.56, 0.56, '#FFD93D', 0, '#C48A12', 0.12); oval(g, -0.2, -0.6, 0.15, 0.09, 'rgba(255,255,255,0.75)', -0.6);
+    for (const [c, w] of [[INK, 0.42], ['#FFFFFF', 0.2]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(-0.36, 0.5); g.lineTo(0, 0.82); g.lineTo(0.36, 0.5); g.stroke(); }
   },
   crown: (g) => {                                 // rekor tacı
     g.beginPath(); g.moveTo(-0.8, 0.6); g.lineTo(-0.95, -0.4); g.lineTo(-0.42, 0.02); g.lineTo(0, -0.75); g.lineTo(0.42, 0.02); g.lineTo(0.95, -0.4); g.lineTo(0.8, 0.6); g.closePath();

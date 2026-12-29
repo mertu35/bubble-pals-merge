@@ -1,6 +1,6 @@
 // Çizim: tuval, hayvan görselleri, yardımcı şekiller, oyun ve sonuç ekranları
 
-import { W, H, HOVER_Y, STICKER_TIME, STAR_AT, starX, EMOJI_FONT, FENCE_R } from './config.js';
+import { W, H, HOVER_Y, STICKER_TIME, LOW_MOVES, STAR_AT, starX, EMOJI_FONT, FENCE_R } from './config.js';
 import { CHAINS, STAGES, WORLDS, pegAt, POWERS } from './data.js';
 import { S, useWorld } from './state.js';
 import { V, measureView } from './view.js';
@@ -274,13 +274,13 @@ function drawFloats() {
       ctx.fillStyle = '#FFFFFF'; ctx.fillText('+' + f.points, f.x, f.y);
       continue;
     }
-    if (f.perfect) {                                  // tam isabet: + saat (süre kazandın)
+    if (f.perfect) {                                  // tam isabet: +1 atış hakkı
       ctx.globalAlpha = Math.min(1, (1 - f.t) / 0.35);
       roundRect(f.x - 34, f.y - 17, 68, 34, 17); ctx.fillStyle = '#35B957'; ctx.fill();
       ctx.lineWidth = 3; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
       ctx.font = '900 28px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#FFFFFF'; ctx.fillText('+', f.x - 15, f.y);
-      drawIcon(ctx, 'clock', f.x + 13, f.y, 12);
+      ctx.fillStyle = '#FFFFFF'; ctx.font = '900 22px system-ui,sans-serif'; ctx.fillText('+1', f.x - 11, f.y + 1);
+      drawIcon(ctx, 'moves', f.x + 17, f.y, 11);
       continue;
     }
     const pop = Math.min(1, f.t / 0.15), size = Math.min(64, 30 + f.n * 6) * (0.5 + 0.5 * pop);
@@ -322,19 +322,21 @@ function drawCage(c) {
   drawBubble(p.x, p.y, c.r * (mine ? 1 + 0.06 * Math.abs(Math.sin(S.time * 5)) : 1));
 }
 // Süre çubuğu ve üstündeki yıldızlar
-function drawTimeBar() {
-  // süre çubuğu (rakam yok, renk anlatıyor)
-  const ratio = Math.max(0, S.timeLeft / S.stageTime);
-  const low = ratio < 0.2 && S.started && S.state === 'play';
+function drawMovesBar() {
+  // atış hakkı çubuğu: her bölme bir atış
+  const ratio = Math.max(0, S.movesLeft / S.stageMoves);
+  const low = S.movesLeft <= LOW_MOVES && S.started && S.state === 'play';
   roundRect(14, 10, W - 28, 18, 9); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill();
   if (ratio > 0) {
     roundRect(17, 13, Math.max(12, (W - 34) * ratio), 12, 6);
     ctx.fillStyle = ratio > STAR_AT[0] ? '#4CD964' : ratio > STAR_AT[1] ? '#FFC93C' : `rgba(255,70,70,${low ? 0.6 + 0.4 * Math.sin(S.time * 12) : 1})`;
     ctx.fill();
   }
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  for (let i = 1; i < S.stageMoves; i++) if (i / S.stageMoves < ratio) ctx.fillRect(starX(i / S.stageMoves) - 1, 13, 2, 12);
   if (S.costFx) {                                     // atışın yediği parça: kırmızı söner
-    const x0 = starX(ratio), x1 = starX(Math.min(1, S.costFx.from / S.stageTime));
-    ctx.globalAlpha = 1 - S.costFx.t / 0.5; ctx.fillStyle = S.costFx.gain ? '#FFFFFF' : '#FF4646';   // geri kazanılan süre beyaz parlar
+    const x0 = starX(ratio), x1 = starX(Math.min(1, S.costFx.from / S.stageMoves));
+    ctx.globalAlpha = 1 - S.costFx.t / 0.5; ctx.fillStyle = S.costFx.gain ? '#FFFFFF' : '#FF4646';   // geri kazanılan hak beyaz parlar
     ctx.fillRect(Math.min(x0, x1), 11, Math.max(3, Math.abs(x1 - x0)), 16); ctx.globalAlpha = 1;
   }
   // çubuk üstündeki yıldızlar: en soldaki hiç kaybolmaz, diğerleri çubuk geçince düşer
@@ -342,8 +344,8 @@ function drawTimeBar() {
   STAR_AT.forEach((thr, k) => {
     const x = starX(thr);
     if (S.starLost[k]) { drawStar(x, 19, 11, false); return; }
-    const left = (ratio - thr) * S.stageTime;          // bu yıldızın kaybolmasına kalan saniye
-    const warn = S.started && S.state === 'play' && left < 3;
+    const left = (ratio - thr) * S.stageMoves;          // bu yıldızın kaybolmasına kalan atış
+    const warn = S.started && S.state === 'play' && left >= 0 && left < 1;
     const sz = warn ? 13 * (1 + 0.22 * Math.abs(Math.sin(S.time * 9))) : 12;
     if (warn) {                                       // uyarı: parlayan hale
       ctx.beginPath(); ctx.arc(x, 19, sz + 6, 0, 7);
@@ -403,10 +405,10 @@ function drawIntro() {
       ctx.fillStyle = '#8A8FA8'; ctx.font = 'bold 30px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       for (let k = 1; k < m; k++) ctx.fillText('+', W / 2 + (k - m / 2) * cw + 8, 337);
     }
-    if (S.help > 0) {                         // tekrar deneyene hediye süre: saat + (her kayıpta bir tane)
+    if (S.help > 0) {                         // tekrar deneyene hediye hak: (her kayıpta bir tane)
       const w = 70 + S.help * 26;
       roundRect(W / 2 - w / 2, 420, w, 46, 23); ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill();
-      drawIcon(ctx, 'clock', W / 2 - w / 2 + 30, 443, 16);
+      drawIcon(ctx, 'moves', W / 2 - w / 2 + 30, 443, 15);
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = 'bold 30px system-ui,sans-serif'; ctx.fillStyle = '#4CD964';
       for (let k = 0; k < S.help; k++) ctx.fillText('+', W / 2 - w / 2 + 64 + k * 26, 442);
@@ -449,7 +451,7 @@ function renderPlay() {
   ctx.setLineDash([]);
 
   // nişan çizgisi + bekleyen hayvan
-  if (S.state === 'play') {
+  if (S.state === 'play' && S.movesLeft > 0) {
     const x = clampX(S.aimX, S.cur);
     ctx.setLineDash([4, 10]); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,0.8)';
     ctx.beginPath(); ctx.moveTo(x, HOVER_Y + S.LEVELS[S.cur].r); ctx.lineTo(x, S.BOX.b); ctx.stroke();
@@ -471,16 +473,21 @@ function renderPlay() {
   if (S.state === 'play' && S.hint) drawHint(S.hint);
 
   ctx.save(); ctx.translate(0, V.hud);                 // üst panel ekranın tepesine yaslanır
-  if (!S.stage.endless) drawTimeBar();
+  if (!S.stage.endless) drawMovesBar();
 
   // ev butonu
   circleBtn(30, 54, 22, '#7C8CF8', '#5E6EE0'); iconHome(30, 54, 24);
 
   if (S.stage.endless) drawScorePanel(); else drawGoalPanel();
 
-  // sıradaki (sağ üst)
-  roundRect(W - 66, 33, 52, 46, 23); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
-  drawAnimal(S.next, W - 40, 56, 18);
+  // sıradaki (sağ üst), macerada solunda kalan atış hakkı
+  const mv = !S.stage.endless, low = mv && S.started && S.movesLeft <= LOW_MOVES;
+  roundRect(W - (mv ? 116 : 66), 33, mv ? 102 : 52, 46, 23); ctx.fillStyle = low ? '#FFE3E3' : 'rgba(255,255,255,0.9)'; ctx.fill();
+  if (mv) {
+    ctx.save(); ctx.translate(W - 88, 57); const p = low ? 1 + Math.abs(Math.sin(S.time * 5)) * 0.15 : 1; ctx.scale(p, p);
+    ctx.font = '900 30px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = low ? '#F04848' : '#3A3A5A'; ctx.fillText(S.movesLeft, 0, 1); ctx.restore();
+  }
+  if (S.movesLeft > 1) drawAnimal(S.next, W - 40, 56, 18);   // son atıştan sonrası gelmez
   ctx.restore();
 
   // dönüşüm şeridi (alt)
@@ -540,7 +547,9 @@ function renderOverlay() {
     const t = String(S.save.best), w = ctx.measureText(t).width;
     drawIcon(ctx, 'crown', W / 2 - w / 2 - 6, 361, 13); ctx.textAlign = 'left'; ctx.fillText(t, W / 2 - w / 2 + 14, 363);
   } else {
-    drawIcon(ctx, S.failReason === 'time' ? 'clock' : 'full', W / 2, 294, 62, S.failReason === 'time' ? Math.sin(S.overT * 22) * 0.12 * Math.max(0, 1.6 - S.overT) : 0);
+    const out = S.failReason === 'moves';
+    drawIcon(ctx, out ? 'moves' : 'full', W / 2, out ? 268 : 294, out ? 46 : 62, out ? Math.sin(S.overT * 22) * 0.12 * Math.max(0, 1.6 - S.overT) : 0);
+    if (out) { ctx.font = '900 44px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#FF5A5A'; ctx.fillText('0', W / 2, 358); }
   }
 }
 function renderButtons() {

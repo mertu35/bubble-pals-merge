@@ -53,55 +53,55 @@ const FENCE = [{ x: 200, top: 340 }], FENCE_LOW = [{ x: 200, top: 420 }], FENCE_
 
 // Bölümler. Zorluk "testere dişi": 2-3 bölüm zorlaşır, 1 bölüm nefes aldırır.
 // Kural: hedef ya "şu hayvanı yap" ya da "balonları kurtar"dır, ikisi aynı bölümde karışmaz. Balon 40 bölümün 7'sinde var.
-// Nişanı "tam isabet" ödüllendirir: her atış cost kadar süre yer, doğrudan eşine değen atış bunu fazlasıyla geri verir.
-// Süreler ölçümle ayarlandı: SIM_AYAR=1 node tests/sim.mjs
-// L/n: yapılacak hayvan, goals: karışık hedef, cages: balondakiler, start: hazır bekleyenler [x, seviye], time: saniye,
-// cost: her atışın süreden yediği saniye, w: kap genişliği, pegs: engeller, fences: çitler, k: hayvan büyüklüğü
+// Süre yok, atış hakkı (moves) var. Nişanı "tam isabet" ödüllendirir: doğrudan eşine değen atışın hakkı geri gelir.
+// Haklar ölçümle ayarlandı: SIM_AYAR=1 node tests/sim.mjs
+// L/n: yapılacak hayvan, goals: karışık hedef, cages: balondakiler, start: hazır bekleyenler [x, seviye], moves: atış hakkı,
+// w: kap genişliği, pegs: engeller, fences: çitler, k: hayvan büyüklüğü
 export const STAGES = [
   // --- Dünya 1: Çiftlik (tavşan zıplatır) ---
-  { time: 30, L: 1, n: 1, pool: P0 },   // 1  öğretici: birleştir
-  { time: 30, L: 2, n: 1, pool: P0, cost: 1 },   // 2  tavşanla tanışma
-  { time: 24, L: 2, n: 2, pool: P1, cost: 3 },   // 3
-  { time: 25, L: 3, n: 1, pool: P1, cost: 2 },   // 4  kediyle tanışma
-  { time: 28, L: 3, n: 1, pool: P2, cost: 4 },   // 5
-  { time: 24, pool: P0, cost: 1, cages: [cage(100, 400, 0), cage(300, 400, 0)] },   // 6  balonla tanışma
-  { time: 28, L: 3, n: 1, pool: P1, cost: 3, fences: FENCE_LOW },   // 7  çitle tanışma
-  { time: 32, L: 3, n: 2, pool: P2, cost: 3 },   // 8
-  { time: 25, L: 3, n: 1, pool: P1, cost: 4, start: [[45, 2], [350, 1]] },   // 9  nefes: hazır bekleyenler
-  { time: 34, L: 4, n: 1, pool: P2, cost: 3 },   // 10  dünya sonu
+  { moves: 5, L: 1, n: 1, pool: P0 },   // 1  öğretici: birleştir
+  { moves: 8, L: 2, n: 1, pool: P0 },   // 2  tavşanla tanışma
+  { moves: 7, L: 2, n: 2, pool: P1 },   // 3
+  { moves: 9, L: 3, n: 1, pool: P1 },   // 4  kediyle tanışma
+  { moves: 8, L: 3, n: 2, pool: P2 },   // 5
+  { moves: 4, pool: P0, cages: [cage(100, 400, 0), cage(300, 400, 0)] },   // 6  balonla tanışma
+  { moves: 8, L: 3, n: 1, pool: P1, fences: FENCE_LOW },   // 7  çitle tanışma
+  { moves: 8, L: 3, n: 2, pool: P2 },   // 8
+  { moves: 6, L: 3, n: 1, pool: P1, start: [[45, 2], [350, 1]] },   // 9  nefes: hazır bekleyenler
+  { moves: 11, L: 4, n: 1, pool: P2 },   // 10  dünya sonu
   // --- Dünya 2: Orman (maymun eşleri buluşturur) ---
-  { time: 28, L: 2, n: 1, pool: P1, cost: 2 },   // 11  nefes: yeni zincir
-  { time: 40, L: 3, n: 1, pool: P1, cost: 4, pegs: PEG_A },   // 12  maymunla tanışma
-  { time: 33, L: 3, n: 2, pool: P2, cost: 4 },   // 13
-  { time: 24, pool: P1, cost: 2, cages: [cage(95, 380, 1, sway(35, 6)), cage(305, 380, 0)] },   // 14  sallanan balon
-  { time: 30, L: 4, n: 1, pool: P3, cost: 3 },   // 15  nefes, pandayla tanışma
-  { time: 40, L: 4, n: 1, pool: P2, cost: 4, fences: FENCE },   // 16
-  { time: 33, L: 3, n: 2, pool: P2, cost: 4, w: 320 },   // 17
-  { time: 44, L: 4, n: 1, pool: P2, cost: 4, pegs: PEG_SLIDE },   // 18  hareketli engel
-  { time: 30, pool: P1, cost: 2, cages: [cage(95, 340, 0), cage(305, 340, 1), cage(305, 480, 0)] },   // 19  nefes: alttaki saklı
-  { time: 51, L: 5, n: 1, pool: P3, cost: 4 },   // 20  dünya sonu, kaplan
+  { moves: 8, L: 2, n: 3, pool: P1 },   // 11  nefes: yeni zincir
+  { moves: 10, L: 3, n: 1, pool: P1, pegs: PEG_A },   // 12  maymunla tanışma
+  { moves: 8, L: 3, n: 2, pool: P2 },   // 13
+  { moves: 5, pool: P1, cages: [cage(95, 380, 1, sway(35, 6)), cage(305, 380, 0)] },   // 14  sallanan balon
+  { moves: 10, L: 4, n: 2, pool: P3 },   // 15  nefes, pandayla tanışma
+  { moves: 12, L: 4, n: 1, pool: P2, fences: FENCE },   // 16
+  { moves: 10, L: 3, n: 3, pool: P2, w: 320 },   // 17
+  { moves: 11, L: 4, n: 1, pool: P2, pegs: PEG_SLIDE },   // 18  hareketli engel
+  { moves: 6, pool: P1, cages: [cage(95, 340, 0), cage(305, 340, 1), cage(305, 480, 0)] },   // 19  nefes: alttaki saklı
+  { moves: 12, L: 5, n: 1, pool: P3 },   // 20  dünya sonu, kaplan
   // --- Dünya 3: Okyanus (yengeç küçükleri büyütür) ---
-  { time: 28, L: 2, n: 1, pool: P1, cost: 2 },   // 21  nefes: yeni zincir
-  { time: 20, L: 3, n: 1, pool: P2, cost: 3, fences: FENCE_LOW },   // 22
-  { time: 38, L: 4, n: 1, pool: P2, cost: 5, start: [[50, 3], [350, 2]] },   // 23
-  { time: 24, pool: P2, cost: 3, cages: [cage(95, 350, 2, bob(45, 6)), cage(305, 350, 1, bob(45, 6, 3))] },   // 24  inip çıkan balonlar
-  { time: 35, L: 4, n: 1, pool: P3, cost: 4 },   // 25  nefes, ahtapotla tanışma
-  { time: 44, goals: [{ L: 3, n: 1 }, { L: 4, n: 1 }], pool: P2, cost: 4 },   // 26
-  { time: 64, L: 4, n: 1, pool: P2, cost: 5, fences: FENCE_2 },   // 27  iki çit
-  { time: 68, L: 5, n: 1, pool: P4, cost: 5 },   // 28  yunusla tanışma
-  { time: 24, pool: P1, cost: 2, cages: [cage(95, 360, 1, bob(40, 6)), cage(305, 360, 1)] },   // 29  nefes
-  { time: 80, L: 5, n: 1, pool: P3, cost: 4, pegs: PEG_FINAL },   // 30  dünya sonu
+  { moves: 7, L: 2, n: 3, pool: P1 },   // 21  nefes: yeni zincir
+  { moves: 6, L: 3, n: 1, pool: P2, fences: FENCE_LOW },   // 22
+  { moves: 8, L: 4, n: 1, pool: P2, start: [[50, 3], [350, 2]] },   // 23
+  { moves: 5, pool: P2, cages: [cage(95, 350, 2, bob(45, 6)), cage(305, 350, 1, bob(45, 6, 3))] },   // 24  inip çıkan balonlar
+  { moves: 11, L: 4, n: 2, pool: P3 },   // 25  nefes, ahtapotla tanışma
+  { moves: 11, goals: [{ L: 3, n: 1 }, { L: 4, n: 1 }], pool: P2 },   // 26
+  { moves: 13, L: 4, n: 1, pool: P2, fences: FENCE_2 },   // 27  iki çit
+  { moves: 13, L: 5, n: 1, pool: P4 },   // 28  yunusla tanışma
+  { moves: 7, pool: P1, cages: [cage(95, 360, 1, bob(40, 6)), cage(305, 360, 1)] },   // 29  nefes
+  { moves: 19, L: 5, n: 1, pool: P3, pegs: PEG_FINAL },   // 30  dünya sonu
   // --- Dünya 4: Kutup gecesi (kurt küçükleri çağırır). Usta oyuncu için: burada kaybetmek normal ---
-  { time: 27, L: 3, n: 1, pool: P1, cost: 3 },   // 31  nefes: yeni zincir
-  { time: 44, L: 4, n: 1, pool: P2, cost: 4, fences: FENCE },   // 32
-  { time: 39, L: 3, n: 3, pool: P2, cost: 4, w: 330 },   // 33
-  { time: 26, pool: P2, cost: 3, cages: [cage(100, 350, 2, spin(30, 6)), cage(300, 350, 1, spin(30, 6, 3))] },   // 34  dönen balonlar
-  { time: 36, L: 4, n: 1, pool: P3, cost: 4 },   // 35  nefes, geyikle tanışma
-  { time: 62, L: 4, n: 2, pool: P3, cost: 4, fences: FENCE },   // 36
-  { time: 85, L: 5, n: 1, pool: P4, cost: 5, pegs: PEG_SLIDE },   // 37
-  { time: 35, pool: P2, cost: 4, pegs: PEG_SLIDE, cages: [cage(90, 300, 2, sway(25, 5)), cage(310, 300, 1, spin(25, 6)), cage(310, 480, 2)] },   // 38
-  { time: 38, L: 4, n: 1, pool: P2, cost: 5, start: [[50, 3], [350, 3]], fences: FENCE_LOW },   // 39  nefes
-  { time: 101, L: 6, n: 1, pool: P4, cost: 4 },   // 40  oyunun sonu
+  { moves: 11, L: 3, n: 2, pool: P1 },   // 31  nefes: yeni zincir
+  { moves: 12, L: 4, n: 1, pool: P2, fences: FENCE },   // 32
+  { moves: 10, L: 3, n: 3, pool: P2, w: 330 },   // 33
+  { moves: 5, pool: P2, cages: [cage(100, 350, 2, spin(30, 6)), cage(300, 350, 1, spin(30, 6, 3))] },   // 34  dönen balonlar
+  { moves: 12, L: 4, n: 2, pool: P3 },   // 35  nefes, geyikle tanışma
+  { moves: 14, L: 4, n: 2, pool: P3, fences: FENCE },   // 36
+  { moves: 16, L: 5, n: 1, pool: P4, pegs: PEG_SLIDE },   // 37
+  { moves: 6, pool: P2, pegs: PEG_SLIDE, cages: [cage(90, 300, 2, sway(25, 5)), cage(310, 300, 1, spin(25, 6)), cage(310, 480, 2)] },   // 38
+  { moves: 14, L: 4, n: 2, pool: P2, start: [[50, 3], [350, 3]], fences: FENCE_LOW },   // 39  nefes
+  { moves: 29, L: 6, n: 1, pool: P4 },   // 40  oyunun sonu
 ];
 // items: ekranda gösterilen hedefler (yapılacak hayvanlar + balondan kurtarılacaklar)
 export function prepStage(s) {
@@ -114,7 +114,7 @@ export function prepStage(s) {
 STAGES.forEach(prepStage);
 
 // Sonsuz mod: süre ve hedef yok, kap dolana kadar puan toplanır. Havuz, atış sayısı arttıkça büyür: [atıştan itibaren, havuz]
-export const ENDLESS = { endless: true, time: Infinity, pool: P1, items: [], goals: [], pools: [[0, P1], [12, P2], [40, P4]] };
+export const ENDLESS = { endless: true, moves: Infinity, pool: P1, items: [], goals: [], pools: [[0, P1], [12, P2], [40, P4]] };
 
 // Dünyalar: haritada ve oyunda renkler, tabelada gösterilen hayvanlar
 // tint: manzaranın üstüne çarpılan ışık [üst, alt] (günün saati hissi)

@@ -2,6 +2,7 @@
 // Zamanlama oyun döngüsünden yürür: oyun durunca müzik de kendiliğinden susar.
 
 import { S } from './state.js';
+import { LOW_MOVES } from './config.js';
 import { playNote, playShaker, musicClock } from './audio.js';
 
 const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10];
@@ -38,7 +39,7 @@ export function updateMusic() {
   if (!song || !S.save.opt.music) { nextT = now + 0.05; return; }
   if (nextT < now) nextT = now + 0.05;                              // sekme uyuduysa kaçırılan notaları yığma
   const s = SONGS[song];
-  const hurry = S.state === 'play' && S.started && S.timeLeft < S.stageTime * 0.2 ? 1.18 : 1;   // süre azaldı: tempo artar
+  const hurry = S.state === 'play' && S.started && S.movesLeft <= LOW_MOVES ? 1.12 : 1;   // hak azaldı: tempo artar
   while (nextT < now + 0.2) { playStep(s, step++, nextT); nextT += 30 / s.bpm / hurry; }
 }
 export const songs = SONGS;
