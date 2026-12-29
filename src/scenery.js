@@ -79,6 +79,19 @@ const SCENE = [
       const t = y - 62 * s + i * 17 * s, b = (13 + i * 6) * s; tri(g, [[x, t], [x + b, t + 27 * s], [x - b, t + 27 * s]], '#2C4470'); tri(g, [[x, t], [x + b * 0.4, t + 11 * s], [x - b * 0.4, t + 11 * s]], '#DCE6F7');
     }
   },
+  (g, top, side) => {                                        // Safari: batan güneş, düz tepeler, akasyalar
+    if (!side) for (const [r, c] of [[118, 'rgba(255,236,170,0.28)'], [92, 'rgba(255,232,150,0.4)'], [68, '#FFE88F']]) dot(g, 200, 352, r, c);
+    for (const [x, y, w, c] of [[60, 402, 96, '#E08E55'], [342, 386, 84, '#D98450']]) tri(g, [[x - w, 620], [x - w * 0.62, y], [x + w * 0.5, y], [x + w * 1.05, 620]], c);
+    hill(g, 110, 670, 270, 170, '#EDB65E'); hill(g, 330, 680, 260, 160, '#E3A74E');
+    for (const [x, y, s] of [[70, 536, 1], [336, 528, 1.2], [196, 526, 0.6]]) {   // akasya: şemsiye gibi yassı tepe
+      g.strokeStyle = '#7A4A2C'; g.lineWidth = 7 * s; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 46 * s); g.moveTo(x, y - 34 * s); g.lineTo(x - 26 * s, y - 70 * s); g.moveTo(x, y - 38 * s); g.lineTo(x + 24 * s, y - 68 * s); g.stroke();
+      hill(g, x, y - 76 * s, 58 * s, 14 * s, '#7F9A45'); hill(g, x - 8 * s, y - 86 * s, 40 * s, 12 * s, '#93AE52');
+    }
+    g.strokeStyle = '#C98F3C'; g.lineWidth = 3; g.lineCap = 'round';                // kuru otlar
+    for (let i = 0; i < 9; i++) for (const a of [-0.4, 0, 0.4]) { const x = 20 + i * 45, y = 572 + (i * 37) % 22; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * 18, y - Math.cos(a) * 18); g.stroke(); }
+    if (!side) { g.strokeStyle = '#8A4A35'; g.lineWidth = 2.5; for (const [x, y, s] of [[92, 250, 1], [122, 236, 0.8], [290, 214, 0.9]]) { g.beginPath(); g.moveTo(x - 12 * s, y - 5 * s); g.quadraticCurveTo(x - 5 * s, y - 9 * s, x, y); g.quadraticCurveTo(x + 5 * s, y - 9 * s, x + 12 * s, y - 5 * s); g.stroke(); } }
+  },
 ];
 
 let cache = { key: '' };                           // sadece ekrandaki dünya saklanır (bellek)

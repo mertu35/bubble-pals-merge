@@ -14,10 +14,12 @@ export const CHAINS = [
       ['🐬', '#8FD3FF'], ['🦭', '#C9D6DF'], ['🦈', '#A7BCCB'], ['🐋', '#6FA8DC'], ['🐳', '#7CCBFF']]),
   mk([['🐧', '#6F86BD'], ['🦊', '#F08A4B'], ['🦉', '#D9AE6B'], ['🐺', '#9DB0CE'], ['🦌', '#C07A50'],     // Kutup gecesi
       ['🐻', '#F0F5FA'], ['🐏', '#C2A78E'], ['🐆', '#DCE1EA'], ['🦬', '#9A6A4C'], ['🦣', '#BC7048']]),
+  mk([['🦎', '#8EDB5A'], ['🦔', '#C08B6A'], ['🦡', '#EBC18A'], ['🐍', '#A286EA'], ['🦩', '#FF9DBD'],     // Safari (🦡 anahtarıyla mirket çizilir)
+      ['🦁', '#FFC857'], ['🦍', '#8D93A8'], ['🐊', '#5DBB78'], ['🐪', '#E6B873'], ['🦛', '#B29AC4']]),
 ];
 
 // Her dünyanın güçlü hayvanı (numaralar: powers.js)
-export const POWERS = [{ L: 2, type: 'hop' }, { L: 3, type: 'fetch' }, { L: 2, type: 'grow' }, { L: 3, type: 'pull' }];
+export const POWERS = [{ L: 2, type: 'hop' }, { L: 3, type: 'fetch' }, { L: 2, type: 'grow' }, { L: 3, type: 'pull' }, { L: 2, type: 'dig' }];
 
 // Düşebilecek hayvan havuzları (ortalama "civciv değeri": P0=1, P1=1.33, P2=2, P3=2.8)
 const P0 = [0], P1 = [0, 0, 1], P2 = [0, 0, 1, 1, 2], P3 = [0, 0, 0, 1, 1, 2, 2, 3], P4 = [0, 0, 1, 1, 2, 2, 3];
@@ -29,6 +31,8 @@ const PEG_A = [{ x: 200, y: 430, r: 14 }];
 const PEG_SLIDE = [{ x: 200, y: 420, r: 14, move: { type: 'slide', ax: 90, period: 5 } }];
 const PEG_FINAL = [{ x: 200, y: 380, r: 13, move: { type: 'slide', ax: 60, period: 4.5 } },
                    { x: 115, y: 470, r: 12 }, { x: 285, y: 470, r: 12 }];
+// Safari davulu: çarpan hayvanı zıplatır (sekerek eşine değen atış da tam isabettir)
+const drum = (x, y, move) => ({ x, y, r: 24, drum: true, ...(move && { move }) });
 
 // Engelin t anındaki konumu ve hızı
 export function pegAt(p, t) {
@@ -52,7 +56,7 @@ const spin = (rad, period, phase = 0) => ({ type: 'orbit', rad, period, phase })
 const FENCE = [{ x: 200, top: 340 }], FENCE_LOW = [{ x: 200, top: 420 }], FENCE_2 = [{ x: 200, top: 340 }, { x: 300, top: 440 }];
 
 // Bölümler. Zorluk "testere dişi": 2-3 bölüm zorlaşır, 1 bölüm nefes aldırır.
-// Kural: hedef ya "şu hayvanı yap" ya da "balonları kurtar"dır, ikisi aynı bölümde karışmaz. Balon 40 bölümün 7'sinde var.
+// Kural: hedef ya "şu hayvanı yap" ya da "balonları kurtar"dır, ikisi aynı bölümde karışmaz. Balon 50 bölümün 9'unda var.
 // Süre yok, atış hakkı (moves) var. Nişanı "tam isabet" ödüllendirir: doğrudan eşine değen atışın hakkı geri gelir.
 // Haklar ölçümle ayarlandı: SIM_AYAR=1 node tests/sim.mjs
 // L/n: yapılacak hayvan, goals: karışık hedef, cages: balondakiler, start: hazır bekleyenler [x, seviye], moves: atış hakkı,
@@ -101,7 +105,18 @@ export const STAGES = [
   { moves: 16, L: 5, n: 1, pool: P4, pegs: PEG_SLIDE },   // 37
   { moves: 6, pool: P2, pegs: PEG_SLIDE, cages: [cage(90, 300, 2, sway(25, 5)), cage(310, 300, 1, spin(25, 6)), cage(310, 480, 2)] },   // 38
   { moves: 14, L: 4, n: 2, pool: P2, start: [[50, 3], [350, 3]], fences: FENCE_LOW },   // 39  nefes
-  { moves: 29, L: 6, n: 1, pool: P4 },   // 40  oyunun sonu
+  { moves: 29, L: 6, n: 1, pool: P4 },   // 40  dünya sonu
+  // --- Dünya 5: Safari (mirket yerden bir küçük çıkarır; davul zıplatır) ---
+  { moves: 7, L: 2, n: 3, pool: P1 },   // 41  nefes: yeni zincir, mirketle tanışma
+  { moves: 10, L: 3, n: 2, pool: P1, pegs: [drum(200, 470)] },   // 42  davulla tanışma
+  { moves: 9, L: 3, n: 3, pool: P2 },   // 43
+  { moves: 5, pool: P1, pegs: [drum(200, 480)], cages: [cage(85, 330, 1, bob(35, 6)), cage(315, 330, 1, bob(35, 6, 3))] },   // 44
+  { moves: 11, L: 4, n: 2, pool: P3 },   // 45  nefes, flamingoyla tanışma
+  { moves: 11, L: 4, n: 1, pool: P2, pegs: [drum(120, 450), drum(280, 450)] },   // 46  iki davul
+  { moves: 16, L: 5, n: 1, pool: P4, fences: FENCE_LOW },   // 47  aslanla tanışma
+  { moves: 7, pool: P2, pegs: [drum(200, 440, sway(60, 5))], cages: [cage(85, 320, 2), cage(315, 320, 1, sway(20, 5)), cage(315, 490, 1)] },   // 48  gezen davul
+  { moves: 10, L: 4, n: 2, pool: P2, start: [[50, 3], [350, 3]] },   // 49  nefes
+  { moves: 34, L: 6, n: 1, pool: P4, pegs: [drum(200, 470)] },   // 50  oyunun sonu
 ];
 // items: ekranda gösterilen hedefler (yapılacak hayvanlar + balondan kurtarılacaklar)
 export function prepStage(s) {
@@ -127,5 +142,7 @@ export const WORLDS = [
     rim: ['#D9B36C', '#8F6A2E'], animals: [0, 1, 2], hills: ['#D9BC7A', '#E6D096'], bubbles: true },   // kum zemin, bulut yerine baloncuk
   { ground: '#5A6CA6', dark: '#44538A', sky: ['#1C2A57', '#5B6FB0'],                                                        // Kutup gecesi
     rim: ['#8FA6D6', '#3E4F85'], animals: [0, 1, 2], hills: ['#C9D6EE', '#E3EBF8'], snow: true },
+  { ground: '#D8A64C', dark: '#B9832F', sky: ['#EE8250', '#FFE3A3'],                                                        // Safari: gün batımı
+    rim: ['#A9643A', '#6B3A1E'], animals: [0, 1, 2] },
 ];
 export const worldOf = (i) => Math.min(WORLDS.length - 1, Math.floor(i / 10));

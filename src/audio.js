@@ -198,6 +198,25 @@ const SND = {
   '🦬': (m) => voice({ type: 'sawtooth', f: [[0, 95], [0.5, 125], [1, 80]], dur: 0.9, vol: 0.28, atk: 0.12, filt: { type: 'lowpass', Q: 2, f: [[0, 400], [0.5, 650], [1, 300]] } }, 0, m),
   // mamut: kalın boru sesi
   '🦣': (m) => voice({ type: 'sawtooth', f: [[0, 260], [0.3, 480], [1, 340]], dur: 1.0, vol: 0.22, atk: 0.08, hold: 0.6, filt: { type: 'bandpass', Q: 2, f: [[0, 800], [1, 1200]] }, vib: [6, 16] }, 0, m),
+  // ---- Safari ----
+  // bukalemun: dil şaklatma
+  '🦎': (m) => { voice({ type: 'sine', f: [[0, 700], [0.5, 1500], [1, 500]], dur: 0.12, vol: 0.16, hold: 0.3 }, 0, m); noise({ filt: 'bandpass', f: 2200, Q: 3, dur: 0.05, vol: 0.18, atk: 0.003 }, 0.12, m); },
+  // kirpi: "hıf hıf" koklama
+  '🦔': (m) => { for (const d of [0, 0.14, 0.28]) noise({ filt: 'bandpass', f: 1300 + d * 1500, Q: 2, dur: 0.1, vol: 0.2, atk: 0.02 }, d, m); },
+  // mirket: hızlı nöbetçi ciyaklaması
+  '🦡': (m) => { for (const d of [0, 0.12, 0.24]) voice({ type: 'triangle', f: [[0, 1100], [0.4, 1650], [1, 1200]], dur: 0.09, vol: 0.17, hold: 0.3 }, d, m); },
+  // yılan: tıss
+  '🐍': (m) => { noise({ filt: 'highpass', f: 4200, dur: 0.6, vol: 0.16, atk: 0.08 }, 0, m); voice({ type: 'sine', f: [[0, 500], [1, 320]], dur: 0.35, vol: 0.08, vib: [22, 40] }, 0.05, m); },
+  // flamingo: genizden korna
+  '🦩': (m) => { for (const d of [0, 0.2]) voice({ type: 'sawtooth', f: [[0, 480], [0.4, 600], [1, 440]], dur: 0.16, vol: 0.16, hold: 0.5, filt: { type: 'bandpass', Q: 4, f: [[0, 1000], [1, 1400]] } }, d, m); },
+  // goril: göğüs dövme + "uh"
+  '🦍': (m) => { for (let i = 0; i < 5; i++) voice({ type: 'sine', f: [[0, 170], [1, 90]], dur: 0.09, vol: 0.28, atk: 0.005, hold: 0.2 }, i * 0.09, m); voice({ type: 'triangle', f: [[0, 190], [0.4, 250], [1, 160]], dur: 0.3, vol: 0.22, atk: 0.04 }, 0.5, m); },
+  // timsah: derin hırıltı + "hap"
+  '🐊': (m) => { voice({ type: 'sawtooth', f: [[0, 90], [0.5, 110], [1, 75]], dur: 0.5, vol: 0.24, atk: 0.06, filt: { type: 'lowpass', Q: 2, f: [[0, 500], [1, 350]] }, trem: [18, 0.5] }, 0, m); noise({ filt: 'bandpass', f: 1100, Q: 1.5, dur: 0.07, vol: 0.28, atk: 0.003 }, 0.52, m); },
+  // deve: homurdanarak uzayan "möörr"
+  '🐪': (m) => voice({ type: 'sawtooth', f: [[0, 170], [0.3, 230], [0.7, 200], [1, 140]], dur: 0.9, vol: 0.22, atk: 0.08, hold: 0.6, filt: { type: 'bandpass', Q: 2, f: [[0, 500], [0.4, 900], [1, 500]] }, trem: [13, 0.45] }, 0, m),
+  // su aygırı: kalın "ho ho ho"
+  '🦛': (m) => { for (const d of [0, 0.22, 0.42]) voice({ type: 'sawtooth', f: [[0, 130], [0.3, 145], [1, 95]], dur: 0.19, vol: 0.28, hold: 0.4, filt: { type: 'lowpass', Q: 2, f: [[0, 700], [1, 350]] } }, d, m); },
 };
 // Sesi tanımlanmamış hayvan için yedek ses
 const bubble = (m) => { for (const d of [0, 0.1, 0.2]) voice({ type: 'sine', f: [[0, 400 + d * 900], [1, 900 + d * 900]], dur: 0.08, vol: 0.12, hold: 0.2 }, d, m); };
@@ -257,9 +276,11 @@ export const sfx = {
   record: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.26, 'triangle', 0.15, 0, i * 0.1)),   // yeni rekor
   power: (k) => {
     if (k === 'hop') tone(120, 0.3, 'sine', 0.35, 0.5);                         // güm
+    else if (k === 'dig') { for (const d of [0, 0.08, 0.16]) noise({ filt: 'bandpass', f: 900, Q: 1.2, dur: 0.07, vol: 0.25 }, d); tone(500, 0.2, 'triangle', 0.13, 2, 0.24); }   // hart hurt, hop
     else if (k === 'grow') [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.1, 'triangle', 0.12, 0, i * 0.05));
     else tone(k === 'pull' ? 300 : 440, 0.35, 'triangle', 0.14, k === 'pull' ? 0.6 : 2);   // vınn
   },
+  drum: (v) => { const k = Math.min(1, v / 700); tone(190, 0.28, 'sine', 0.12 + 0.24 * k, 0.45); tone(420, 0.06, 'triangle', 0.1 * k, 0.6); },   // davul: güm
   tap: () => tone(660, 0.08, 'sine', 0.12),
   starLoss: () => { tone(988, 0.12, 'triangle', 0.13, 0.7); tone(659, 0.2, 'triangle', 0.1, 0.7, 0.1); },
 };

@@ -30,7 +30,7 @@ const DECOR = [];
 for (let k = 0; k < WORLDS.length; k++) {
   const [bot, top] = worldSpan(k);
   const lo = Math.min(bot, 420), hi = Math.max(top, -((STAGES.length - 0.5) * STEP + END_H + 160));
-  const types = k === 0 ? ['fence', 'hay', 'tuft', 'tuft'] : k === 1 ? ['palm', 'bush', 'flower', 'palm'] : k === 2 ? ['wave', 'wave', 'bubble'] : ['pine', 'pine', 'drift'];
+  const types = k === 0 ? ['fence', 'hay', 'tuft', 'tuft'] : k === 1 ? ['palm', 'bush', 'flower', 'palm'] : k === 2 ? ['wave', 'wave', 'bubble'] : k === 3 ? ['pine', 'pine', 'drift'] : ['acacia', 'acacia', 'dry', 'rock'];
   for (let n = 0, tries = 0; n < 120 && tries < 1500; tries++) {
     const y = hi + rnd() * (lo - hi), x = -420 + rnd() * (W + 840);                  // yanlar: geniş ekranda görünür
     if (Math.abs(x - pathX(-y / STEP)) < 75) continue;   // yolun üstüne koyma
@@ -79,6 +79,15 @@ function drawDecor(d, sy) {
       break;
     case 'drift':                          // kar yığını
       ctx.fillStyle = 'rgba(235,242,252,0.85)'; ctx.beginPath(); ctx.ellipse(x, sy, 20 * s, 7 * s, 0, 0, 7); ctx.ellipse(x + 8 * s, sy - 4 * s, 11 * s, 7 * s, 0, 0, 7); ctx.fill(); break;
+    case 'acacia':
+      ctx.strokeStyle = '#7A4A2C'; ctx.lineWidth = 4 * s; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, sy + 14 * s); ctx.lineTo(x, sy - 8 * s); ctx.moveTo(x, sy - 2 * s); ctx.lineTo(x - 10 * s, sy - 15 * s); ctx.moveTo(x, sy - 4 * s); ctx.lineTo(x + 10 * s, sy - 15 * s); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.fillStyle = '#6F8F3C'; ctx.beginPath(); ctx.ellipse(x, sy - 17 * s, 24 * s, 7 * s, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#87A84A'; ctx.beginPath(); ctx.ellipse(x - 3 * s, sy - 21 * s, 16 * s, 6 * s, 0, 0, 7); ctx.fill(); break;
+    case 'dry':                            // kuru ot
+      ctx.strokeStyle = '#A9762B'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.beginPath();
+      for (const a of [-0.6, -0.2, 0.2, 0.6]) { ctx.moveTo(x, sy); ctx.lineTo(x + Math.sin(a) * 14 * s, sy - Math.cos(a) * 14 * s); }
+      ctx.stroke(); ctx.lineCap = 'butt'; break;
+    case 'rock':
+      ctx.fillStyle = '#B07A45'; ctx.beginPath(); ctx.ellipse(x, sy, 15 * s, 10 * s, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#C9935A'; ctx.beginPath(); ctx.ellipse(x - 3 * s, sy - 3 * s, 9 * s, 5 * s, 0, 0, 7); ctx.fill(); break;
     case 'pine':
       ctx.fillStyle = '#4A3A3A'; ctx.fillRect(x - 3 * s, sy + 4 * s, 6 * s, 10 * s);
       ctx.fillStyle = '#2C4470';

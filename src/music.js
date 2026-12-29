@@ -1,4 +1,4 @@
-// Müzik: notaları burada yazılı, anında çalınan kısa döngüler (ses dosyası yok). Menü + dört dünya.
+// Müzik: notaları burada yazılı, anında çalınan kısa döngüler (ses dosyası yok). Menü + beş dünya.
 // Zamanlama oyun döngüsünden yürür: oyun durunca müzik de kendiliğinden susar.
 
 import { S } from './state.js';
@@ -18,6 +18,8 @@ const SONGS = {
     mel: '5...3...|1...6...|6...4...|5...2...|3...5...|7...5...|6...8...|7...5...' },
   w3: { bpm: 94, root: 52, scale: MINOR, voice: 'bell', chords: [1, 6, 3, 7, 1, 6, 4, 5],        // Kutup gecesi: çan
     mel: '5.1.3.5.|6...3.1.|5.3.7.5.|4...2...|8.5.3.5.|6...8.6.|4.6.5.4.|5...2...' },
+  w4: { bpm: 116, root: 58, scale: MAJOR, voice: 'wood', chords: [1, 4, 5, 1, 6, 4, 5, 1],       // Safari: marimba, sallanan
+    mel: '1.35.3.5|6.46.4..|7.57.2.5|8.5.3...|6.68.6.3|4.46.8.6|5.75.4.2|1..1....' },
 };
 const freq = (m) => 440 * 2 ** ((m - 69) / 12);
 const deg = (s, d) => s.root + 12 * Math.floor((d - 1) / 7) + s.scale[(d - 1) % 7];

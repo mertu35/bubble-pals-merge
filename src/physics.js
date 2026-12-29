@@ -97,7 +97,8 @@ export function step(h, merges) {
         const rvx = b.vx - p.vx, rvy = b.vy - p.vy;
         const vn = rvx * nx + rvy * ny;
         if (vn < 0) {
-          const jn = -(1 + 0.25) * vn * m;
+          if (peg.drum && vn < -140) { peg.hitT = S.pegT; S.drumHit = Math.max(S.drumHit, -vn); }   // davul: güçlü zıplatır, ses çalar
+          const jn = -(1 + (peg.drum ? 0.75 : 0.25)) * vn * m;
           b.vx += jn * nx / m; b.vy += jn * ny / m;
           const tx = -ny, ty = nx;
           const vc = (b.vx - p.vx) * tx + (b.vy - p.vy) * ty - b.w * b.r;   // temas noktası -n·r

@@ -59,6 +59,14 @@ const mouthW = (g, y = 0.3, r = 0.12) => {
 const smile = (g, y = 0.3, r = 0.2) => { g.strokeStyle = INK; g.lineWidth = 0.055; g.lineCap = 'round'; g.beginPath(); g.arc(0, y, r, 0.25, Math.PI - 0.25); g.stroke(); };
 const whiskers = (g, y = 0.2, c = 'rgba(74,59,71,0.55)') => both((s) => { line(g, s * 0.62, y, s * 0.9, y - 0.07, c, 0.035); line(g, s * 0.62, y + 0.12, s * 0.88, y + 0.15, c, 0.035); });
 
+// devenin yarı kapalı, kirpikli gözü
+const eyesLid = (g, s) => {
+  if (shut(g, s * 0.42, -0.16, 0.15)) return;
+  oval(g, s * 0.42, -0.14, 0.15, 0.18, INK); oval(g, s * 0.42 - 0.045, -0.18, 0.055, 0.055, '#FFF');
+  g.beginPath(); g.arc(s * 0.42, -0.15, 0.2, Math.PI * 1.05, Math.PI * 1.95); g.strokeStyle = '#8F6129'; g.lineWidth = 0.1; g.lineCap = 'round'; g.stroke();
+  for (const d of [0.12, 0.2]) line(g, s * (0.42 + d), -0.28 + (d - 0.12), s * (0.42 + d + 0.1), -0.36 + (d - 0.12), INK, 0.05);
+};
+
 export const ART = {
   '🐣': (g) => {                                  // civciv: ibik ve açık karın
     for (const a of [-0.4, 0, 0.4]) oval(g, a * 0.45, -1.05 + Math.abs(a) * 0.2, 0.08, 0.2, '#FFD02E', a, '#E9A800', 0.04);
@@ -428,6 +436,101 @@ export const ART = {
     for (const [c, w] of [['#4E2513', 0.42], ['#BC7048', 0.32]]) line(g, 0, 0.14, 0, 0.84, c, w);
     for (const y of [0.34, 0.52, 0.7]) line(g, -0.1, y, 0.1, y, '#7A3C20', 0.04);
     eyes(g, 0.4, -0.12, 0.145);
+  },
+
+  // ---------- Safari ----------
+  '🦎': (g) => {                                  // bukalemun: kule gözler, sırt tarağı, kıvrık gülüş
+    for (const [x, y, a] of [[-0.34, -0.98, -0.35], [0, -1.08, 0], [0.34, -0.98, 0.35]]) oval(g, x, y, 0.13, 0.2, '#FFB84D', a, '#C47A1E', 0.05);
+    head(g, '#8EDB5A', '#4F8F2B');
+    inHead(g, () => { oval(g, 0, 0.9, 0.72, 0.48, '#E8F8B8'); for (const [x, y] of [[-0.7, 0.24], [0.7, 0.24], [-0.58, 0.46], [0.58, 0.46]]) oval(g, x, y, 0.09, 0.08, '#4FC3B0'); });
+    both((s) => { oval(g, s * 0.46, -0.24, 0.35, 0.35, '#A9E87A', 0, '#4F8F2B', 0.055); oval(g, s * 0.46, -0.24, 0.24, 0.24, '#FFD95C'); if (shut(g, s * 0.45, -0.24, 0.13)) return; oval(g, s * 0.45, -0.22, 0.13, 0.15, INK); oval(g, s * 0.45 - 0.045, -0.29, 0.05, 0.05, '#FFF'); });
+    smile(g, 0.14, 0.34);
+  },
+  '🦔': (g) => {                                  // kirpi: dikenler, krem yüz
+    for (let i = 0; i < 15; i++) { const a = Math.PI * (0.86 + i / 14 * 1.28); poly(g, [[Math.cos(a - 0.13) * 0.86, Math.sin(a - 0.13) * 0.86], [Math.cos(a) * 1.24, Math.sin(a) * 1.24], [Math.cos(a + 0.13) * 0.86, Math.sin(a + 0.13) * 0.86]], '#8A5B43', '#573527'); }
+    head(g, '#8A5B43', '#573527');
+    both((s) => oval(g, s * 0.62, -0.4, 0.2, 0.2, '#D9A77E', 0, '#573527', 0.05));
+    oval(g, 0, 0.26, 0.76, 0.62, '#FFE6C7');
+    both((s) => oval(g, s * 0.3, -0.1, 0.34, 0.32, '#FFE6C7'));
+    both((s) => oval(g, s * 0.52, 0.34, 0.13, 0.08, '#FFB6A3'));
+    eyes(g, 0.31, 0.02, 0.15); oval(g, 0, 0.28, 0.15, 0.115, INK); oval(g, -0.05, 0.24, 0.045, 0.03, 'rgba(255,255,255,0.75)'); mouthW(g, 0.42, 0.11);
+  },
+  '🦡': (g) => {                                  // mirket: göz lekeleri, küçük koyu kulaklar, sivri burun
+    both((s) => oval(g, s * 0.86, -0.42, 0.2, 0.24, '#6B4A3A', s * 0.3, '#452D24'));
+    head(g, '#EBC18A', '#9A6B3C');
+    inHead(g, () => { oval(g, 0, -0.86, 0.5, 0.3, '#D09A5E'); oval(g, 0, 0.56, 0.5, 0.56, '#FFF3DF'); });
+    both((s) => oval(g, s * 0.38, -0.08, 0.27, 0.3, '#6B4A3A', s * 0.45));
+    both((s) => { if (shut(g, s * 0.36, -0.08, 0.13, '#FFF')) return; oval(g, s * 0.36, -0.09, 0.155, 0.175, '#FFF'); oval(g, s * 0.35, -0.08, 0.11, 0.13, '#1E1924'); oval(g, s * 0.35 - 0.04, -0.13, 0.045, 0.045, '#FFF'); });
+    oval(g, 0, 0.26, 0.14, 0.1, '#452D24'); oval(g, -0.04, 0.23, 0.04, 0.025, 'rgba(255,255,255,0.7)'); mouthW(g, 0.39, 0.12);
+  },
+  '🐍': (g) => {                                  // yılan: mor, sarı desen, çatal dil
+    head(g, '#A286EA', '#5E43A6');
+    inHead(g, () => {
+      for (const [x, y, r] of [[0, -0.7, 0.2], [-0.44, -0.6, 0.13], [0.44, -0.6, 0.13]]) poly(g, [[x - r, y], [x, y - r], [x + r, y], [x, y + r]], '#FFD95C', '#5E43A6');
+      oval(g, 0, 0.86, 0.8, 0.5, '#E9DEFF');
+      for (const y of [0.66, 0.82]) line(g, -0.4, y, 0.4, y, '#BBA6EC', 0.04);
+    });
+    both((s) => { oval(g, s * 0.42, -0.12, 0.23, 0.26, '#FFF3B0', 0, '#5E43A6', 0.05); if (shut(g, s * 0.41, -0.12, 0.14)) return; oval(g, s * 0.4, -0.1, 0.1, 0.19, INK); oval(g, s * 0.4 - 0.03, -0.18, 0.045, 0.045, '#FFF'); });
+    both((s) => oval(g, s * 0.09, 0.14, 0.035, 0.045, '#5E43A6'));
+    line(g, 0, 0.42, 0, 0.62, '#F0476B', 0.075); both((s) => line(g, 0, 0.62, s * 0.12, 0.76, '#F0476B', 0.065));
+    g.beginPath(); g.moveTo(-0.44, 0.26); g.quadraticCurveTo(0, 0.58, 0.44, 0.26); g.strokeStyle = INK; g.lineWidth = 0.06; g.lineCap = 'round'; g.stroke();
+  },
+  '🦩': (g) => {                                  // flamingo: tüy tepe, siyah uçlu kıvrık gaga
+    for (const [x, a] of [[-0.26, -0.55], [0.26, 0.55], [0, 0]]) oval(g, x, -1.03, 0.12, 0.27, '#FF6F9C', a, '#C23B6B', 0.05);
+    head(g, '#FF9DBD', '#C23B6B');
+    inHead(g, () => both((s) => { oval(g, s * 0.95, 0.42, 0.3, 0.56, '#FF6F9C', s * 0.35); oval(g, s * 0.42, -0.1, 0.32, 0.34, '#FFE9F0'); }));
+    eyes(g, 0.42, -0.1, 0.15);
+    const beak = () => { g.beginPath(); g.moveTo(-0.24, 0.08); g.quadraticCurveTo(0, -0.18, 0.24, 0.08); g.quadraticCurveTo(0.32, 0.5, 0.04, 0.86); g.quadraticCurveTo(-0.3, 0.56, -0.24, 0.08); g.closePath(); };
+    beak(); g.fillStyle = '#FFF0D6'; g.fill();
+    g.save(); beak(); g.clip(); oval(g, 0, 0.86, 0.5, 0.4, '#3B3240'); g.restore();
+    beak(); g.strokeStyle = '#8C3355'; g.lineWidth = 0.055; g.lineJoin = 'round'; g.stroke();
+    both((s) => oval(g, s * 0.09, 0.12, 0.03, 0.045, '#8C3355'));
+  },
+  '🦁': (g) => {                                  // aslan: kabarık yele
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; oval(g, Math.cos(a) * 0.93, Math.sin(a) * 0.93, 0.27, 0.27, i % 2 ? '#D9702B' : '#C25A1D', 0, '#8A3B10', 0.05); }
+    oval(g, 0, 0, 0.94, 0.94, '#D9702B');
+    both((s) => { oval(g, s * 0.56, -0.62, 0.21, 0.21, '#FFC857', 0, '#B07A1A', 0.05); oval(g, s * 0.56, -0.61, 0.1, 0.1, '#FFE9C9'); });
+    oval(g, 0, 0.06, 0.74, 0.72, '#FFC857', 0, '#B07A1A', 0.05);
+    both((s) => oval(g, s * 0.17, 0.36, 0.26, 0.21, '#FFF4DE')); oval(g, 0, 0.56, 0.2, 0.13, '#FFF4DE');
+    eyes(g, 0.32, -0.06, 0.15);
+    poly(g, [[-0.13, 0.16], [0.13, 0.16], [0, 0.29]], '#8C4A33', '#8C4A33'); mouthW(g, 0.36, 0.13);
+  },
+  '🦍': (g) => {                                  // goril: tepe kabartısı, kaş çıkıntısı, geniş burun
+    oval(g, 0, -0.84, 0.5, 0.36, '#59607A', 0, '#2F3447');
+    both((s) => oval(g, s * 0.98, -0.02, 0.19, 0.22, '#8D93A8', 0, '#2F3447'));
+    head(g, '#59607A', '#2F3447');
+    both((s) => oval(g, s * 0.3, -0.1, 0.37, 0.32, '#A9AEC2')); oval(g, 0, 0.4, 0.62, 0.42, '#A9AEC2');
+    g.beginPath(); g.moveTo(-0.62, -0.24); g.quadraticCurveTo(-0.3, -0.5, 0, -0.32); g.quadraticCurveTo(0.3, -0.5, 0.62, -0.24); g.strokeStyle = '#3E445B'; g.lineWidth = 0.13; g.lineCap = 'round'; g.stroke();
+    both((s) => { if (shut(g, s * 0.31, -0.04, 0.13)) return; oval(g, s * 0.31, -0.04, 0.13, 0.155, INK); oval(g, s * 0.31 - 0.04, -0.1, 0.05, 0.05, '#FFF'); });
+    both((s) => oval(g, s * 0.13, 0.22, 0.1, 0.075, '#3E445B')); smile(g, 0.36, 0.28);
+  },
+  '🐊': (g) => {                                  // timsah: tepede gözler, geniş burun, dişler
+    both((s) => oval(g, s * 0.46, -0.78, 0.33, 0.33, '#3F9A5F', 0, '#1F5C38'));
+    head(g, '#3F9A5F', '#1F5C38');
+    for (const [x, y] of [[-0.22, -0.42], [0, -0.5], [0.22, -0.42], [0, -0.3]]) oval(g, x, y, 0.08, 0.06, '#2C7A49');
+    both((s) => { oval(g, s * 0.46, -0.76, 0.22, 0.22, '#FFF3A8'); if (shut(g, s * 0.45, -0.76, 0.13)) return; oval(g, s * 0.44, -0.74, 0.09, 0.17, INK); oval(g, s * 0.44 - 0.03, -0.82, 0.045, 0.045, '#FFF'); });
+    oval(g, 0, 0.3, 0.8, 0.5, '#5DBB78', 0, '#1F5C38', 0.055);
+    both((s) => oval(g, s * 0.24, 0.02, 0.08, 0.06, '#1F5C38'));
+    for (const x of [-0.5, -0.25, 0, 0.25, 0.5]) { const y = 0.44 - x * x * 0.42; poly(g, [[x - 0.085, y], [x + 0.085, y], [x, y + 0.17]], '#FFF', '#FFF'); }
+    g.beginPath(); g.moveTo(-0.68, 0.24); g.quadraticCurveTo(0, 0.62, 0.68, 0.24); g.strokeStyle = '#1F4A30'; g.lineWidth = 0.065; g.lineCap = 'round'; g.stroke();
+  },
+  '🐪': (g) => {                                  // deve: perçem, uzun kirpik, sarkık dudak
+    both((s) => { oval(g, s * 0.76, -0.7, 0.16, 0.26, '#DDA965', s * 0.75, '#8F6129'); oval(g, s * 0.76, -0.69, 0.07, 0.15, '#F7D3B0', s * 0.75); });
+    head(g, '#E6B873', '#8F6129');
+    for (const [x, y, r] of [[-0.24, -0.86, 0.2], [0.24, -0.86, 0.2], [0, -0.96, 0.25], [0, -0.74, 0.2]]) oval(g, x, y, r, r * 0.9, '#A8703A');
+    oval(g, 0, 0.42, 0.6, 0.47, '#F8DDB0', 0, '#C08D4C', 0.045);
+    both((s) => { eyesLid(g, s); });
+    both((s) => oval(g, s * 0.2, 0.24, 0.09, 0.045, '#8F6129', s * 0.4));
+    line(g, 0, 0.32, 0, 0.5, '#8F6129', 0.05); mouthW(g, 0.5, 0.16);
+  },
+  '🦛': (g) => {                                  // su aygırı: kocaman burun, iki diş
+    both((s) => { oval(g, s * 0.6, -0.86, 0.2, 0.2, '#A58BB8', 0, '#654B7A'); oval(g, s * 0.6, -0.85, 0.1, 0.1, '#F5B5C6'); });
+    head(g, '#B29AC4', '#654B7A');
+    eyes(g, 0.38, -0.34, 0.145);
+    both((s) => poly(g, [[s * 0.2, 0.66], [s * 0.38, 0.62], [s * 0.35, 0.86], [s * 0.23, 0.87]], '#FFFBEF', '#D8CCB4'));
+    oval(g, 0, 0.32, 0.86, 0.44, '#D3BFDF', 0, '#654B7A', 0.055);
+    both((s) => { oval(g, s * 0.34, 0.12, 0.11, 0.085, '#654B7A'); oval(g, s * 0.64, 0.36, 0.13, 0.08, '#F3A9C0'); });
+    g.beginPath(); g.moveTo(-0.42, 0.42); g.quadraticCurveTo(0, 0.66, 0.42, 0.42); g.strokeStyle = INK; g.lineWidth = 0.06; g.lineCap = 'round'; g.stroke();
   },
 };
 

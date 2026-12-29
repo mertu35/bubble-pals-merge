@@ -256,7 +256,8 @@ export function update(dt) {
       step(h, merges);
       if (merges.length) doMerges(merges);
     }
-    if (S.state === 'play') { updatePowers(dt, (b) => born(b.x, b.y, b.L)); checkWin(); }
+    if (S.state === 'play') { updatePowers(dt, (b) => born(b.x, b.y, b.L), (x, y) => burst(x, y, '#A9743C', 16, 190)); checkWin(); }
+    if (S.drumHit) { sfx.drum(S.drumHit); S.drumHit = 0; }
     for (const b of S.bodies) {                 // düşerken aniden durduysa ezilsin
       const hit = b.vy0 - b.vy;
       if (hit > 180) { b.sv += Math.min(7, hit / 110); sfx.hit(b.r, hit); }

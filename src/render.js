@@ -213,8 +213,20 @@ function drawPegTrack(peg) {
   ctx.stroke(); ctx.setLineDash([]); ctx.lineCap = 'butt';
   if (peg.move.type === 'orbit') { ctx.beginPath(); ctx.arc(peg.x, peg.y, 4, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill(); }
 }
+// Safari davulu (üstten): vurulunca derisi zıplar, halka yayılır
+function drawDrum(p, t) {
+  const k = t >= 0 && t < 0.35 ? 1 - t / 0.35 : 0, r = p.r * (1 + 0.16 * k * Math.sin(t * 40));
+  if (k) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 26 * (1 - k), 0, 7); ctx.strokeStyle = `rgba(255,244,214,${k})`; ctx.lineWidth = 5; ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(p.x, p.y + 3, r, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = '#C8452F'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#7E2416'; ctx.stroke();
+  ctx.fillStyle = '#FFD25A';
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; ctx.beginPath(); ctx.arc(p.x + Math.cos(a) * r * 0.85, p.y + Math.sin(a) * r * 0.85, r * 0.085, 0, 7); ctx.fill(); }
+  ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.7, 0, 7); ctx.fillStyle = '#FFEFD2'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#B98A55'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.28, 0, 7); ctx.fillStyle = '#E9A25A'; ctx.fill();
+}
 function drawPeg(peg) {
   const p = pegAt(peg, S.pegT), moving = !!peg.move;
+  if (peg.drum) { drawDrum(p, S.pegT - (peg.hitT ?? -9)); return; }
   ctx.beginPath(); ctx.arc(p.x, p.y + 2, p.r, 0, 7); ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fill();
   ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fillStyle = moving ? '#E07A5F' : '#B57D4B'; ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = moving ? '#B0533A' : '#7E5230'; ctx.stroke();
@@ -231,7 +243,7 @@ function drawFence(f) {
   ctx.lineCap = 'butt';
 }
 // Hayvan güçleri: kimin ne yaptığı görünsün
-const POWER_COLOR = { hop: '255,190,60', fetch: '255,140,60', grow: '90,200,110', pull: '110,150,255' };
+const POWER_COLOR = { hop: '255,190,60', fetch: '255,140,60', grow: '90,200,110', pull: '110,150,255', dig: '190,130,70' };
 function drawPowers() {
   for (const p of S.powers) {
     const rgb = POWER_COLOR[p.type], { x, y, r } = p.b, k = Math.min(1, p.t / 0.75), fade = 1 - k;
@@ -582,7 +594,7 @@ function renderEnd() {                             // oyun sonu: başka bölüm 
   const was = S.curW;
   for (let k = 0; k < WORLDS.length; k++) {        // her dünyadan beş hayvan, sırayla zıplar
     useWorld(k);
-    for (let i = 0; i < 5; i++) drawAnimal(i * 2, 72 + i * 64, 208 + k * 56 - Math.abs(Math.sin(S.time * 4 + i * 0.7 + k)) * 8, 21, 1, 'happy');
+    for (let i = 0; i < 5; i++) drawAnimal(i * 2, 72 + i * 64, 196 + k * 48 - Math.abs(Math.sin(S.time * 4 + i * 0.7 + k)) * 7, 19, 1, 'happy');
   }
   useWorld(was);
   drawStar(W / 2 - 52, 430, 22, true);

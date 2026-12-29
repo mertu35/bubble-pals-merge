@@ -13,7 +13,7 @@ export const S = {
 
   // bölüm içi
   bodies: [], particles: [], cur: 0, next: 0, aimX: W / 2, cooldown: 0,
-  starLost: [false, false], starFx: [], pegT: 0,   // pegT: hareketli engellerin saati
+  starLost: [false, false], starFx: [], pegT: 0, drumHit: 0,   // pegT: hareketli engellerin saati, drumHit: bu karede davula çarpma hızı
   cages: [],                                   // balondaki hayvanlar: { x, y, L, r, move?, done }
   powers: [],                                  // o an çalışan hayvan güçleri (powers.js)
   prog: [], heard: new Set(),

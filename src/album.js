@@ -132,7 +132,7 @@ export function pickEndless() {                    // tek dünya açıkken sorma
 }
 export function worldButtons() {
   const top = openWorld();
-  return [homeBtn(), ...WORLDS.map((_, k) => ({ x: W / 2, y: 152 + k * 122 + V.hud * 0.3, w: 340, h: 106, world: k, main: k === top, act: k <= top ? () => startEndless(k) : () => {} }))];
+  return [homeBtn(), ...WORLDS.map((_, k) => ({ x: W / 2, y: 138 + k * 104 + V.hud * 0.3, w: 340, h: 90, world: k, main: k === top, act: k <= top ? () => startEndless(k) : () => {} }))];
 }
 export function renderWorlds() {
   const top = openWorld(); background(top);
