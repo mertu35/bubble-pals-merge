@@ -15,6 +15,7 @@ export const S = {
   bodies: [], particles: [], cur: 0, next: 0, aimX: W / 2, cooldown: 0,
   starLost: [false, false], starFx: [], pegT: 0, drumHit: 0,   // pegT: hareketli engellerin saati, drumHit: bu karede davula çarpma hızı
   cages: [],                                   // balondaki hayvanlar: { x, y, L, r, move?, done }
+  rocks: [],                                   // fosil kayalar: { x, y, r, L0, hp, t (son darbe) }
   powers: [],                                  // o an çalışan hayvan güçleri (powers.js)
   prog: [], heard: new Set(),
   dangerT: 0, dropCount: 0, made: 0, movesLeft: 0, started: false, overT: 0, introT: 0,

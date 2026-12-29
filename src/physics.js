@@ -25,7 +25,7 @@ export function step(h, merges) {
     b.x += b.vx * h; b.y += b.vy * h; b.a += b.w * h;
   }
   const n = S.bodies.length;
-  const solids = [...(S.stage.pegs || []), ...S.cages.filter((c) => !c.done), ...(S.stage.fences || [])];   // engeller, balonlar, çitler
+  const solids = [...(S.stage.pegs || []), ...S.cages.filter((c) => !c.done), ...S.rocks.filter((r) => r.hp > 0), ...(S.stage.fences || [])];   // engeller, balonlar, kayalar, çitler
   for (let it = 0; it < 2; it++) {
     const collect = it === 0 ? merges : null;   // birleşmeleri sadece ilk turda topla
     for (let i = 0; i < n; i++) {

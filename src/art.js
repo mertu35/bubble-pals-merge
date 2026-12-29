@@ -532,6 +532,95 @@ export const ART = {
     both((s) => { oval(g, s * 0.34, 0.12, 0.11, 0.085, '#654B7A'); oval(g, s * 0.64, 0.36, 0.13, 0.08, '#F3A9C0'); });
     g.beginPath(); g.moveTo(-0.42, 0.42); g.quadraticCurveTo(0, 0.66, 0.42, 0.42); g.strokeStyle = INK; g.lineWidth = 0.06; g.lineCap = 'round'; g.stroke();
   },
+
+  // ---------- Dinozorlar (emojileri yok, adlarıyla anılırlar) ----------
+  yavru: (g) => {                                 // yumurtadan bakan yavru: altta kırık kabuk, tepede kapak
+    head(g, '#8FE3D0', '#3E9A8B');
+    for (const [x, y, r] of [[-0.5, -0.42, 0.09], [0.52, -0.46, 0.1], [0.66, -0.2, 0.06]]) oval(g, x, y, r, r * 0.8, '#5FC4B0');
+    inHead(g, () => { poly(g, [[-1.1, 0.5], [-0.7, 0.3], [-0.42, 0.56], [-0.12, 0.34], [0.18, 0.58], [0.46, 0.32], [0.74, 0.54], [1.1, 0.34], [1.1, 1.2], [-1.1, 1.2]], '#FFF6E0', '#CBB68C'); for (const [x, y, r] of [[-0.4, 0.78, 0.1], [0.36, 0.8, 0.12], [0.02, 0.72, 0.06]]) oval(g, x, y, r, r * 0.8, '#FFB98A'); });
+    poly(g, [[-0.52, -0.72], [-0.3, -0.6], [-0.1, -0.78], [0.12, -0.6], [0.32, -0.76], [0.54, -0.66], [0.34, -1.08], [0, -1.24], [-0.34, -1.1]], '#FFF6E0', '#CBB68C');
+    oval(g, 0.08, -0.98, 0.09, 0.07, '#FFB98A');
+    eyes(g, 0.34, -0.12, 0.17); smile(g, 0.06, 0.18);
+  },
+  raptor: (g) => {                                // raptor: turuncu, tüylü ibik, çizgili yanak
+    for (const [x, a, c] of [[-0.34, -0.6, '#3FA7D6'], [0.34, 0.6, '#3FA7D6'], [-0.14, -0.25, '#2C6E9E'], [0.14, 0.25, '#2C6E9E']]) oval(g, x, -0.98, 0.12, 0.3, c, a, '#1E4C70', 0.045);
+    head(g, '#FF9A56', '#B5551C');
+    inHead(g, () => { both((s) => { for (const y of [-0.3, 0.02, 0.34]) poly(g, [[s * 1.05, y - 0.09], [s * 1.05, y + 0.09], [s * 0.68, y + 0.03]], '#B5551C'); }); oval(g, 0, 0.76, 0.66, 0.48, '#FFE7C4'); });
+    both((s) => { oval(g, s * 0.36, -0.12, 0.22, 0.24, '#FFE36B', 0, '#B5551C', 0.05); if (shut(g, s * 0.35, -0.12, 0.13)) return; oval(g, s * 0.34, -0.1, 0.085, 0.18, INK); oval(g, s * 0.34 - 0.03, -0.18, 0.04, 0.04, '#FFF'); });
+    both((s) => oval(g, s * 0.1, 0.24, 0.035, 0.05, '#B5551C'));
+    g.beginPath(); g.moveTo(-0.42, 0.42); g.quadraticCurveTo(0, 0.66, 0.42, 0.42); g.strokeStyle = INK; g.lineWidth = 0.06; g.lineCap = 'round'; g.stroke();
+    both((s) => poly(g, [[s * 0.2, 0.52], [s * 0.32, 0.48], [s * 0.27, 0.64]], '#FFF', '#FFF'));
+  },
+  ptera: (g) => {                                 // pterodaktil: geriye uzanan ibik, kanatlar, sivri gaga
+    both((s) => poly(g, [[s * 0.74, -0.2], [s * 1.28, -0.5], [s * 1.2, -0.02], [s * 1.26, 0.3], [s * 0.78, 0.42]], '#E0567A', '#8E2A48'));
+    poly(g, [[-0.22, -0.8], [0.26, -0.78], [0.62, -1.26], [0.1, -1.14]], '#FFC94A', '#B5801A');
+    head(g, '#F47A98', '#8E2A48');
+    inHead(g, () => oval(g, 0, 0.92, 0.66, 0.4, '#FFD9E2'));
+    eyes(g, 0.42, -0.14, 0.16);
+    poly(g, [[-0.25, 0.04], [0.25, 0.04], [0, 0.88]], '#FFC94A', '#B5801A'); poly(g, [[-0.25, 0.04], [0.25, 0.04], [0, 0.88]], '#FFC94A');
+    line(g, -0.17, 0.22, 0.17, 0.22, '#B5801A', 0.04); both((s) => oval(g, s * 0.08, 0.12, 0.03, 0.04, '#B5801A'));
+  },
+  trike: (g) => {                                 // triceratops: yelpaze yaka, üç boynuz, gaga
+    for (let i = 0; i < 9; i++) { const a = Math.PI * (1.02 + i / 8 * 0.96); oval(g, Math.cos(a) * 1.08, Math.sin(a) * 1.02, 0.16, 0.16, '#FFE08A', 0, '#3B6BA5', 0.05); }
+    g.beginPath(); g.arc(0, -0.02, 1.06, Math.PI * 0.98, Math.PI * 2.02); g.closePath(); g.fillStyle = '#7FB8F0'; g.fill(); g.strokeStyle = '#3B6BA5'; g.lineWidth = 0.06; g.stroke();
+    oval(g, 0, 0.1, 0.84, 0.84, '#5E9BE0', 0, '#3B6BA5', 0.06); oval(g, 0, 0.62, 0.54, 0.32, '#CFE5FB');
+    both((s) => poly(g, [[s * 0.26, -0.44], [s * 0.5, -0.36], [s * 0.6, -1.04]], '#FFF6E0', '#B79E70'));
+    eyes(g, 0.4, 0.0, 0.15);
+    poly(g, [[-0.12, 0.2], [0.12, 0.2], [0, -0.16]], '#FFF6E0', '#B79E70');
+    poly(g, [[-0.2, 0.34], [0.2, 0.34], [0, 0.6]], '#FFC94A', '#B5801A'); smile(g, 0.6, 0.16);
+  },
+  stego: (g) => {                                 // stegosaurus: tepede sıra sıra plakalar
+    for (const [x, y, k, a] of [[-0.74, -0.7, 0.8, -0.75], [0.74, -0.7, 0.8, 0.75], [-0.4, -0.94, 1, -0.38], [0.4, -0.94, 1, 0.38], [0, -1.0, 1.15, 0]]) {
+      g.save(); g.translate(x, y); g.rotate(a); poly(g, [[-0.22 * k, 0.16], [-0.24 * k, -0.06], [0, -0.3 * k], [0.24 * k, -0.06], [0.22 * k, 0.16]], '#FF8A3D', '#A84A12'); g.restore();
+    }
+    head(g, '#A7D94C', '#5E8A1E');
+    inHead(g, () => { oval(g, 0, 0.82, 0.76, 0.5, '#EAF7BE'); for (const [x, y, r] of [[-0.62, 0.2, 0.1], [0.62, 0.2, 0.1], [-0.74, -0.06, 0.07], [0.74, -0.06, 0.07], [0, -0.62, 0.11], [-0.24, -0.52, 0.06], [0.24, -0.52, 0.06]]) oval(g, x, y, r, r * 0.8, '#7FB52E'); });
+    eyes(g, 0.36, -0.1, 0.16); both((s) => oval(g, s * 0.1, 0.24, 0.04, 0.05, '#5E8A1E')); smile(g, 0.34, 0.24);
+  },
+  trex: (g) => {                                  // T-rex: kaş çıkıntıları, kocaman dişli çene
+    both((s) => poly(g, [[s * 0.18, -0.74], [s * 0.42, -1.12], [s * 0.72, -0.66]], '#C23A3A', '#6E1717'));
+    head(g, '#E05252', '#6E1717');
+    inHead(g, () => { for (const [x, y] of [[-0.16, -0.66], [0.16, -0.66], [0, -0.5]]) oval(g, x, y, 0.075, 0.06, '#B53030'); });
+    both((s) => { oval(g, s * 0.42, -0.24, 0.21, 0.2, '#FFE36B', 0, '#6E1717', 0.05); line(g, s * 0.2, -0.36, s * 0.66, -0.5, '#6E1717', 0.11); if (shut(g, s * 0.41, -0.22, 0.12)) return; oval(g, s * 0.4, -0.2, 0.09, 0.14, INK); oval(g, s * 0.4 - 0.03, -0.26, 0.04, 0.04, '#FFF'); });
+    oval(g, 0, 0.36, 0.76, 0.5, '#F07A6E', 0, '#6E1717', 0.055);
+    both((s) => oval(g, s * 0.17, 0.08, 0.065, 0.05, '#6E1717'));
+    g.beginPath(); g.moveTo(-0.6, 0.3); g.quadraticCurveTo(0, 0.44, 0.6, 0.3); g.quadraticCurveTo(0.4, 0.8, 0, 0.8); g.quadraticCurveTo(-0.4, 0.8, -0.6, 0.3); g.closePath(); g.fillStyle = '#7A1F2C'; g.fill(); g.strokeStyle = '#6E1717'; g.lineWidth = 0.05; g.lineJoin = 'round'; g.stroke();
+    oval(g, 0, 0.7, 0.24, 0.1, '#FF8FA0');
+    for (const x of [-0.42, -0.21, 0, 0.21, 0.42]) { const y = 0.375 - x * x * 0.3; poly(g, [[x - 0.09, y], [x + 0.09, y], [x, y + 0.16]], '#FFF'); }
+  },
+  parazor: (g) => {                               // parasaurolophus: arkaya kıvrılan boru ibik, ördek gagası
+    for (const [c, w] of [['#5B3A8C', 0.5], ['#C79BFF', 0.38], ['#FF9ED2', 0.12]]) { g.beginPath(); g.moveTo(0, -0.6); g.quadraticCurveTo(0.12, -1.14, 0.74, -1.0); g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.stroke(); }
+    head(g, '#A56FE8', '#5B3A8C');
+    inHead(g, () => both((s) => { oval(g, s * 0.8, 0.12, 0.13, 0.1, '#FF9ED2'); oval(g, s * 0.72, -0.2, 0.08, 0.07, '#FF9ED2'); }));
+    eyes(g, 0.4, -0.16, 0.16);
+    oval(g, 0, 0.42, 0.62, 0.36, '#FFDFA0', 0, '#B5801A', 0.05); both((s) => oval(g, s * 0.16, 0.24, 0.06, 0.04, '#B5801A'));
+    g.beginPath(); g.moveTo(-0.5, 0.42); g.quadraticCurveTo(0, 0.66, 0.5, 0.42); g.strokeStyle = INK; g.lineWidth = 0.055; g.lineCap = 'round'; g.stroke();
+  },
+  anki: (g) => {                                  // ankylosaurus: zırh yumruları, yan dikenler
+    both((s) => { poly(g, [[s * 0.8, -0.5], [s * 1.28, -0.62], [s * 0.94, -0.18]], '#FFF0CC', '#7C5A34'); poly(g, [[s * 0.9, 0.1], [s * 1.28, 0.26], [s * 0.82, 0.46]], '#FFF0CC', '#7C5A34'); });
+    head(g, '#C79A62', '#7C5A34');
+    inHead(g, () => { for (const [x, y, r] of [[0, -0.76, 0.2], [-0.4, -0.66, 0.17], [0.4, -0.66, 0.17], [-0.2, -0.46, 0.13], [0.2, -0.46, 0.13], [-0.7, -0.4, 0.13], [0.7, -0.4, 0.13]]) oval(g, x, y, r, r * 0.8, '#8E6A42', 0, '#6B4B29', 0.04); oval(g, 0, 0.7, 0.7, 0.5, '#F0D6AC'); });
+    eyes(g, 0.4, -0.06, 0.15); both((s) => oval(g, s * 0.12, 0.3, 0.05, 0.06, '#7C5A34')); smile(g, 0.42, 0.24);
+  },
+  spino: (g) => {                                 // spinosaurus: çizgili yelken, uzun dişli burun
+    g.beginPath(); g.moveTo(-0.84, -0.46); g.quadraticCurveTo(-0.6, -1.3, 0, -1.3); g.quadraticCurveTo(0.6, -1.3, 0.84, -0.46); g.closePath(); g.fillStyle = '#FF7A4D'; g.fill(); g.strokeStyle = '#1F4F5C'; g.lineWidth = 0.07; g.lineJoin = 'round'; g.stroke();
+    for (const a of [-0.55, -0.28, 0, 0.28, 0.55]) line(g, a * 0.9, -0.8, a * 1.05, -1.2 + Math.abs(a) * 0.3, '#B8401C', 0.06);
+    head(g, '#3E97A8', '#1F4F5C');
+    inHead(g, () => both((s) => { for (const y of [-0.2, 0.12]) poly(g, [[s * 1.05, y - 0.08], [s * 1.05, y + 0.1], [s * 0.7, y + 0.02]], '#1F6E7E'); }));
+    both((s) => { oval(g, s * 0.38, -0.26, 0.19, 0.2, '#FFE36B', 0, '#1F4F5C', 0.05); if (shut(g, s * 0.37, -0.26, 0.12)) return; oval(g, s * 0.36, -0.24, 0.08, 0.15, INK); oval(g, s * 0.36 - 0.03, -0.31, 0.04, 0.04, '#FFF'); });
+    oval(g, 0, 0.36, 0.5, 0.54, '#8CCFD8', 0, '#1F4F5C', 0.055); both((s) => oval(g, s * 0.13, 0.08, 0.05, 0.045, '#1F4F5C'));
+    for (const x of [-0.27, -0.09, 0.09, 0.27]) { const y = 0.52 - x * x * 0.5; poly(g, [[x - 0.075, y], [x + 0.075, y], [x, y + 0.15]], '#FFF', '#FFF'); }
+    g.beginPath(); g.moveTo(-0.4, 0.4); g.quadraticCurveTo(0, 0.66, 0.4, 0.4); g.strokeStyle = '#1F4F5C'; g.lineWidth = 0.055; g.lineCap = 'round'; g.stroke();
+  },
+  brakyo: (g) => {                                // brachiosaurus: alın kubbesi, ağzında yaprak
+    oval(g, 0, -0.84, 0.44, 0.4, '#7B8FE8', 0, '#3C4A9A');
+    head(g, '#7B8FE8', '#3C4A9A');
+    oval(g, 0, -0.8, 0.36, 0.3, '#7B8FE8'); both((s) => oval(g, s * 0.13, -0.92, 0.055, 0.075, '#3C4A9A'));
+    inHead(g, () => { oval(g, 0, 0.72, 0.74, 0.5, '#DDE3FF'); for (const [x, y, r] of [[-0.74, -0.24, 0.12], [0.74, -0.24, 0.12], [-0.82, 0.1, 0.08], [0.82, 0.1, 0.08], [-0.56, -0.52, 0.08], [0.56, -0.52, 0.08]]) oval(g, x, y, r, r * 0.8, '#5A6FD0'); });
+    eyes(g, 0.42, -0.1, 0.16); smile(g, 0.3, 0.3);
+    line(g, 0.2, 0.56, 0.6, 0.7, '#3F8A3A', 0.06);
+    for (const [x, y, a] of [[0.4, 0.5, -0.5], [0.42, 0.76, 1.2], [0.62, 0.58, -0.2], [0.66, 0.8, 0.6]]) oval(g, x, y, 0.16, 0.08, '#6CC253', a, '#3F8A3A', 0.035);
+  },
 };
 
 // ---------- Simgeler (birim ölçüde, merkez 0,0) ----------

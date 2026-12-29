@@ -132,7 +132,7 @@ export function pickEndless() {                    // tek dünya açıkken sorma
 }
 export function worldButtons() {
   const top = openWorld();
-  return [homeBtn(), ...WORLDS.map((_, k) => ({ x: W / 2, y: 138 + k * 104 + V.hud * 0.3, w: 340, h: 90, world: k, main: k === top, act: k <= top ? () => startEndless(k) : () => {} }))];
+  return [homeBtn(), ...WORLDS.map((_, k) => ({ x: W / 2, y: 130 + k * 87 + V.hud * 0.3, w: 340, h: 74, world: k, main: k === top, act: k <= top ? () => startEndless(k) : () => {} }))];
 }
 export function renderWorlds() {
   const top = openWorld(); background(top);
@@ -145,7 +145,7 @@ export function renderWorlds() {
     roundRect(l, t + 7, b.w, b.h, 28); ctx.fillStyle = open ? wd.rim[1] : '#858DA5'; ctx.fill();
     roundRect(l, t, b.w, b.h, 28); ctx.fillStyle = open ? wd.ground : '#B9BFCE'; ctx.fill();
     ctx.lineWidth = 4; ctx.strokeStyle = pageDone(b.world) ? '#FFC93C' : '#FFFFFF'; ctx.stroke();
-    [0, 2, 4].forEach((L, i) => drawAnimal(L, l + 48 + i * 62, b.y, 25 + i * 3, 1, open ? 'open' : 'shadow'));
+    [0, 2, 4].forEach((L, i) => drawAnimal(L, l + 48 + i * 62, b.y, 23 + i * 2, 1, open ? 'open' : 'shadow'));
     if (!open) { iconLock(b.x + b.w / 2 - 58, b.y, 46); continue; }
     roundRect(b.x + 54, b.y - 21, 102, 42, 21); ctx.fillStyle = 'rgba(255,255,255,0.93)'; ctx.fill();
     iconAlbum(b.x + 76, b.y, 24, '#EE8A2E', '#FFF'); text(`${pageCount(b.world)}/${CHAINS[b.world].length}`, b.x + 92, b.y + 1, 19, '#3A3A5A', 'left');

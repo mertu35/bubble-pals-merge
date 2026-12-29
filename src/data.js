@@ -16,10 +16,12 @@ export const CHAINS = [
       ['🐻', '#F0F5FA'], ['🐏', '#C2A78E'], ['🐆', '#DCE1EA'], ['🦬', '#9A6A4C'], ['🦣', '#BC7048']]),
   mk([['🦎', '#8EDB5A'], ['🦔', '#C08B6A'], ['🦡', '#EBC18A'], ['🐍', '#A286EA'], ['🦩', '#FF9DBD'],     // Safari (🦡 anahtarıyla mirket çizilir)
       ['🦁', '#FFC857'], ['🦍', '#8D93A8'], ['🐊', '#5DBB78'], ['🐪', '#E6B873'], ['🦛', '#B29AC4']]),
+  mk([['yavru', '#8FE3D0'], ['raptor', '#FF9A56'], ['ptera', '#F47A98'], ['trike', '#5E9BE0'], ['stego', '#A7D94C'],     // Dinozorlar
+      ['trex', '#E05252'], ['parazor', '#A56FE8'], ['anki', '#C79A62'], ['spino', '#3E97A8'], ['brakyo', '#7B8FE8']]),
 ];
 
 // Her dünyanın güçlü hayvanı (numaralar: powers.js)
-export const POWERS = [{ L: 2, type: 'hop' }, { L: 3, type: 'fetch' }, { L: 2, type: 'grow' }, { L: 3, type: 'pull' }, { L: 2, type: 'dig' }];
+export const POWERS = [{ L: 2, type: 'hop' }, { L: 3, type: 'fetch' }, { L: 2, type: 'grow' }, { L: 3, type: 'pull' }, { L: 2, type: 'dig' }, { L: 2, type: 'bring' }];
 
 // Düşebilecek hayvan havuzları (ortalama "civciv değeri": P0=1, P1=1.33, P2=2, P3=2.8)
 const P0 = [0], P1 = [0, 0, 1], P2 = [0, 0, 1, 1, 2], P3 = [0, 0, 0, 1, 1, 2, 2, 3], P4 = [0, 0, 1, 1, 2, 2, 3];
@@ -33,6 +35,8 @@ const PEG_FINAL = [{ x: 200, y: 380, r: 13, move: { type: 'slide', ax: 60, perio
                    { x: 115, y: 470, r: 12 }, { x: 285, y: 470, r: 12 }];
 // Safari davulu: çarpan hayvanı zıplatır (sekerek eşine değen atış da tam isabettir)
 const drum = (x, y, move) => ({ x, y, r: 24, drum: true, ...(move && { move }) });
+// Fosil kaya: yerinde durur. Yanında iki kez birleşme olunca kırılır, içindeki hayvan (L) çıkar
+const rock = (x, y, L, r = 27) => ({ x, y, r, L0: L });
 
 // Engelin t anındaki konumu ve hızı
 export function pegAt(p, t) {
@@ -56,11 +60,11 @@ const spin = (rad, period, phase = 0) => ({ type: 'orbit', rad, period, phase })
 const FENCE = [{ x: 200, top: 340 }], FENCE_LOW = [{ x: 200, top: 420 }], FENCE_2 = [{ x: 200, top: 340 }, { x: 300, top: 440 }];
 
 // Bölümler. Zorluk "testere dişi": 2-3 bölüm zorlaşır, 1 bölüm nefes aldırır.
-// Kural: hedef ya "şu hayvanı yap" ya da "balonları kurtar"dır, ikisi aynı bölümde karışmaz. Balon 50 bölümün 9'unda var.
+// Kural: hedef ya "şu hayvanı yap" ya da "balonları kurtar"dır, ikisi aynı bölümde karışmaz. Balon 60 bölümün 11'inde var.
 // Süre yok, atış hakkı (moves) var. Nişanı "tam isabet" ödüllendirir: doğrudan eşine değen atışın hakkı geri gelir.
 // Haklar ölçümle ayarlandı: SIM_AYAR=1 node tests/sim.mjs
 // L/n: yapılacak hayvan, goals: karışık hedef, cages: balondakiler, start: hazır bekleyenler [x, seviye], moves: atış hakkı,
-// w: kap genişliği, pegs: engeller, fences: çitler, k: hayvan büyüklüğü
+// w: kap genişliği, pegs: engeller, rocks: fosil kayalar, fences: çitler, k: hayvan büyüklüğü
 export const STAGES = [
   // --- Dünya 1: Çiftlik (tavşan zıplatır) ---
   { moves: 5, L: 1, n: 1, pool: P0 },   // 1  öğretici: birleştir
@@ -116,7 +120,18 @@ export const STAGES = [
   { moves: 16, L: 5, n: 1, pool: P4, fences: FENCE_LOW },   // 47  aslanla tanışma
   { moves: 7, pool: P2, pegs: [drum(200, 440, sway(60, 5))], cages: [cage(85, 320, 2), cage(315, 320, 1, sway(20, 5)), cage(315, 490, 1)] },   // 48  gezen davul
   { moves: 10, L: 4, n: 2, pool: P2, start: [[50, 3], [350, 3]] },   // 49  nefes
-  { moves: 34, L: 6, n: 1, pool: P4, pegs: [drum(200, 470)] },   // 50  oyunun sonu
+  { moves: 34, L: 6, n: 1, pool: P4, pegs: [drum(200, 470)] },   // 50  dünya sonu
+  // --- Dünya 6: Dinozorlar (pterodaktil eline bir arkadaşını getirir; fosil kayalar) ---
+  { moves: 10, L: 2, n: 4, pool: P1 },   // 51  nefes: yeni zincir, pterodaktille tanışma
+  { moves: 7, L: 3, n: 2, pool: P1, rocks: [rock(200, 573, 2)] },   // 52  fosille tanışma
+  { moves: 8, L: 3, n: 3, pool: P2, w: 330 },   // 53
+  { moves: 10, pool: P1, rocks: [rock(95, 330, 1)], cages: [cage(95, 450, 1), cage(305, 360, 1, bob(35, 6))] },   // 54  kayanın altındaki balon
+  { moves: 11, L: 4, n: 2, pool: P3 },   // 55  nefes, stegoyla tanışma
+  { moves: 16, L: 4, n: 2, pool: P2, rocks: [rock(100, 573, 2), rock(300, 573, 2)], fences: FENCE_LOW },   // 56
+  { moves: 15, L: 5, n: 1, pool: P4, pegs: PEG_SLIDE },   // 57  T-rex ile tanışma
+  { moves: 12, pool: P2, rocks: [rock(200, 420, 1)], cages: [cage(90, 330, 2, sway(20, 5)), cage(310, 330, 1, spin(25, 6)), cage(200, 520, 1)] },   // 58
+  { moves: 9, L: 4, n: 2, pool: P2, start: [[50, 3], [350, 3]], rocks: [rock(200, 573, 2)] },   // 59  nefes
+  { moves: 23, L: 6, n: 1, pool: P4, rocks: [rock(120, 573, 3), rock(280, 573, 3)] },   // 60  oyunun sonu
 ];
 // items: ekranda gösterilen hedefler (yapılacak hayvanlar + balondan kurtarılacaklar)
 export function prepStage(s) {
@@ -144,5 +159,7 @@ export const WORLDS = [
     rim: ['#8FA6D6', '#3E4F85'], animals: [0, 1, 2], hills: ['#C9D6EE', '#E3EBF8'], snow: true },
   { ground: '#D8A64C', dark: '#B9832F', sky: ['#EE8250', '#FFE3A3'],                                                        // Safari: gün batımı
     rim: ['#A9643A', '#6B3A1E'], animals: [0, 1, 2] },
+  { ground: '#8E6488', dark: '#6D4A6C', sky: ['#54468A', '#FFAE86'],                                                        // Dinozorlar: yanardağ akşamı
+    rim: ['#8C6A9E', '#4A325C'], animals: [0, 1, 2], hills: ['#55784C', '#6A9158'] },
 ];
 export const worldOf = (i) => Math.min(WORLDS.length - 1, Math.floor(i / 10));

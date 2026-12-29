@@ -48,6 +48,7 @@ export function startStage(i, stage = STAGES[i], world = worldOf(i)) {
   S.bodies = (S.stage.start || []).map(([x, L]) => ({ x, y: S.BOX.b - S.LEVELS[L].r, vx: 0, vy: 0, a: 0, w: 0, L, r: S.LEVELS[L].r, age: 0, dead: false, sq: 0, sv: 0, ph: Math.random() * 3.4 }));
   S.prog = S.stage.goals.map(() => 0); S.heard = new Set(S.stage.items.map((g) => g.L));
   S.cages = (S.stage.cages || []).map((c) => ({ ...c, r: S.LEVELS[c.L].r + 6, done: false }));
+  S.rocks = (S.stage.rocks || []).map((r) => ({ ...r, hp: 2, t: 9 }));
   S.stage.items.forEach((g, k) => setTimeout(() => { if (S.state === 'play' && S.stageIdx === i) animalSound(g.L, 0.8); }, 250 + k * 700));  // hedefi sesle de tanıt
   S.dropCount = 0; S.made = 0; S.started = false; S.dangerT = 0; S.cooldown = 0.3;
   if (S.helpStage !== i) { S.helpStage = i; S.help = 0; }
@@ -135,8 +136,9 @@ export function findHint() {
     const x = clampX(b.x, S.cur);
     const blocked = S.bodies.some((o) => o !== b && o.y < b.y && Math.abs(o.x - x) < o.r + r * 0.6);
     const pegged = (S.stage.pegs || []).some((p) => p.y < b.y && Math.abs(p.x - x) < p.r + r + (p.move ? p.move.ax || p.move.rad || 0 : 0));
+    const rocked = S.rocks.some((k) => k.hp > 0 && k.y < b.y && Math.abs(k.x - x) < k.r + r);
     const caged = S.cages.some((c) => !c.done && c.y < b.y && Math.abs(c.x - x) < c.r + r + (c.move ? c.move.ax || 0 : 0));
-    if (!blocked && !pegged && !caged) best = b;
+    if (!blocked && !pegged && !caged && !rocked) best = b;
   }
   return best;
 }
@@ -177,6 +179,14 @@ function born(x, y, L) {
   } else sfx.merge(L);
 }
 
+// Fosil kaya darbe alır; ikincide kırılır ve içindeki hayvan serbest kalır
+export function crackRock(k, all = false) {
+  k.hp = all ? 0 : k.hp - 1; k.t = 0; S.shake = Math.max(S.shake, 4); sfx.crack(!k.hp); haptic(k.hp ? 15 : 35);
+  burst(k.x, k.y, '#B9A48C', k.hp ? 10 : 28, k.hp ? 180 : 300);
+  if (k.hp) return;
+  S.bodies.push({ x: k.x, y: k.y, vx: 0, vy: -120, a: 0, w: 0, L: k.L0, r: S.LEVELS[k.L0].r, age: 0.5, dead: false, sq: 0, sv: 6, ph: Math.random() * 3.4 });
+  S.rings.push({ x: k.x, y: k.y, r: k.r, t: 0 }); collect(k.L0, k.x, k.y); setTimeout(() => animalSound(k.L0, 0.8), 150);
+}
 function doMerges(list) {
   let changed = false;
   for (const [a, b] of list) {
@@ -192,6 +202,8 @@ function doMerges(list) {
     const direct = !!(a.fresh || b.fresh) && S.state === 'play';
     if (direct) perfect(x, y);
     addCombo(x, y);
+    const R = S.LEVELS[Math.min(S.MAX, a.L + 1)].r;
+    for (const k of S.rocks) if (k.hp > 0 && k.t > 0.25 && Math.hypot(k.x - x, k.y - y) < k.r + R + 34) crackRock(k);
     if (S.stage.endless) addScore(x, y, a.L + 1, direct);
     if (a.L < S.MAX) {
       const L = a.L + 1;
@@ -263,6 +275,7 @@ export function update(dt) {
       if (hit > 180) { b.sv += Math.min(7, hit / 110); sfx.hit(b.r, hit); }
     }
     if (S.costFx && (S.costFx.t += dt) > 0.5) S.costFx = null;
+    for (const k of S.rocks) k.t += dt;
     if (S.comboT > 0) S.comboT -= dt;
     // bekleme sayacı: parmak ya da fare oynayınca sıfırlanır
     if (S.aimX !== S.idleX) { S.idleX = S.aimX; S.idleT = 0; }

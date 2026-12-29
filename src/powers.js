@@ -3,14 +3,16 @@
 //   fetch(maymun): eşleşen iki hayvandan birini kapıp öbürünün yanına götürür
 //   grow (yengeç): en yakındaki küçük hayvanı bir boy büyütür
 //   pull (kurt)  : ulur, küçük hayvanları yanına çeker
+//   bring(pterodaktil): uçup sıradaki atış için eline bir pterodaktil getirir
 //   dig  (mirket): yeri kazar, çıkardığı en küçük hayvanı varsa eşinin yanına atar
 
 import { S } from './state.js';
 import { POWERS } from './data.js';
+import { HOVER_Y } from './config.js';
 import { sfx } from './audio.js';
 
 const WAIT = 0.3;                                 // doğuş ile numara arası: oyuncu kimin yaptığını görsün
-const LEN = { hop: 0.75, fetch: 0.85, grow: 0.75, pull: 1.3, dig: 0.85 };
+const LEN = { hop: 0.75, fetch: 0.85, grow: 0.75, pull: 1.3, dig: 0.85, bring: 0.95 };
 export const PULL_R = 190;                        // kurdun sesinin ulaştığı uzaklık
 const CARRY = 0.45;                               // maymunun taşıma süresi
 
@@ -56,6 +58,14 @@ export function updatePowers(dt, onGrow, onDig) {
           if (b !== p.b && b.L < p.b.L && d < d0) { near = b; d0 = d; }
         }
         if (near) { near.L++; near.grow = 0; near.age = Math.min(near.age, 0.5); near.sv = 6; p.to = near; onGrow(near); }
+      }
+    }
+    if (p.type === 'bring' && p.fired && !p.gave) {  // uçan kopya ele konar
+      const k = Math.min(1, (p.t - WAIT) / 0.6), e = k * k * (3 - 2 * k);
+      p.fly = { x: p.b.x + (S.aimX - p.b.x) * e, y: p.b.y + (HOVER_Y - p.b.y) * e - Math.sin(Math.PI * k) * 40, r: p.b.r };
+      if (k >= 1) {
+        p.gave = true; p.fly = null;
+        if (S.cages.some((c) => !c.done && c.L === S.cur)) S.next = p.b.L; else S.cur = p.b.L;   // balon için gereken hayvanı elinden alma
       }
     }
     if (p.item) {                                  // taşınan hayvan yay çizerek gider, sonra fiziğe geri döner

@@ -217,6 +217,27 @@ const SND = {
   '🐪': (m) => voice({ type: 'sawtooth', f: [[0, 170], [0.3, 230], [0.7, 200], [1, 140]], dur: 0.9, vol: 0.22, atk: 0.08, hold: 0.6, filt: { type: 'bandpass', Q: 2, f: [[0, 500], [0.4, 900], [1, 500]] }, trem: [13, 0.45] }, 0, m),
   // su aygırı: kalın "ho ho ho"
   '🦛': (m) => { for (const d of [0, 0.22, 0.42]) voice({ type: 'sawtooth', f: [[0, 130], [0.3, 145], [1, 95]], dur: 0.19, vol: 0.28, hold: 0.4, filt: { type: 'lowpass', Q: 2, f: [[0, 700], [1, 350]] } }, d, m); },
+  // ---- Dinozorlar ----
+  // yavru: yumurta çıtırtısı + "pip?"
+  yavru: (m) => { for (const d of [0, 0.07]) noise({ filt: 'highpass', f: 3500, dur: 0.03, vol: 0.2, atk: 0.002 }, d, m); voice({ type: 'sine', f: [[0, 1400], [0.6, 1900], [1, 2300]], dur: 0.16, vol: 0.14, hold: 0.4 }, 0.14, m); },
+  // raptor: iki kısa çığlık
+  raptor: (m) => { for (const d of [0, 0.17]) voice({ type: 'sawtooth', f: [[0, 900], [0.3, 1500], [1, 800]], dur: 0.13, vol: 0.13, hold: 0.3, filt: { type: 'bandpass', Q: 3, f: [[0, 1600], [1, 1200]] }, trem: [40, 0.3] }, d, m); },
+  // pterodaktil: uzun, süzülen çığlık
+  ptera: (m) => voice({ type: 'sawtooth', f: [[0, 1300], [0.25, 1900], [1, 950]], dur: 0.45, vol: 0.12, atk: 0.03, hold: 0.5, filt: { type: 'bandpass', Q: 4, f: [[0, 1700], [1, 1300]] }, vib: [16, 60] }, 0, m),
+  // triceratops: burnundan homurtu + "muuh"
+  trike: (m) => { noise({ filt: 'lowpass', f: 700, dur: 0.16, vol: 0.2, atk: 0.02 }, 0, m); voice({ type: 'sawtooth', f: [[0, 200], [0.4, 270], [1, 170]], dur: 0.45, vol: 0.2, atk: 0.05, filt: { type: 'bandpass', Q: 2, f: [[0, 600], [1, 900]] } }, 0.16, m); },
+  // stegosaurus: yumuşak, inişli "ooh"
+  stego: (m) => voice({ type: 'triangle', f: [[0, 260], [0.4, 350], [1, 210]], dur: 0.6, vol: 0.26, atk: 0.08, hold: 0.6, filt: { type: 'lowpass', Q: 2, f: [[0, 700], [1, 500]] }, vib: [5, 8] }, 0, m),
+  // T-rex: kükreme (korkutmayan boyda)
+  trex: (m) => { voice({ type: 'sawtooth', f: [[0, 130], [0.3, 230], [1, 85]], dur: 0.85, vol: 0.26, atk: 0.06, hold: 0.55, filt: { type: 'bandpass', Q: 1.5, f: [[0, 500], [0.3, 1100], [1, 400]] }, trem: [32, 0.45] }, 0, m); noise({ filt: 'lowpass', f: 900, dur: 0.7, vol: 0.09, atk: 0.08 }, 0, m); },
+  // parasaurolophus: ibiğinden boru sesi, iki nota
+  parazor: (m) => { voice({ type: 'triangle', f: [[0, 290], [1, 300]], dur: 0.3, vol: 0.22, atk: 0.04, hold: 0.7 }, 0, m); voice({ type: 'triangle', f: [[0, 435], [0.7, 440], [1, 390]], dur: 0.55, vol: 0.22, atk: 0.04, hold: 0.7, vib: [6, 7] }, 0.3, m); },
+  // ankylosaurus: kuyruk topuzu "tok tok" + homurtu
+  anki: (m) => { for (const d of [0, 0.16]) voice({ type: 'triangle', f: [[0, 240], [1, 90]], dur: 0.1, vol: 0.32, atk: 0.004, hold: 0.2 }, d, m); voice({ type: 'sawtooth', f: [[0, 120], [1, 95]], dur: 0.35, vol: 0.2, atk: 0.05, filt: { type: 'lowpass', f: [[0, 500], [1, 350]] } }, 0.34, m); },
+  // spinosaurus: tıslayan derin kükreme
+  spino: (m) => { noise({ filt: 'highpass', f: 3000, dur: 0.35, vol: 0.09, atk: 0.05 }, 0, m); voice({ type: 'sawtooth', f: [[0, 105], [0.4, 165], [1, 75]], dur: 0.8, vol: 0.26, atk: 0.1, filt: { type: 'lowpass', Q: 2, f: [[0, 500], [0.4, 900], [1, 350]] }, trem: [22, 0.4] }, 0.1, m); },
+  // brachiosaurus: uzaktan gelen, balina gibi uzun çağrı
+  brakyo: (m) => voice({ type: 'triangle', f: [[0, 130], [0.35, 260], [0.7, 230], [1, 120]], dur: 1.3, vol: 0.28, atk: 0.16, hold: 0.65, vib: [4, 5] }, 0, m),
 };
 // Sesi tanımlanmamış hayvan için yedek ses
 const bubble = (m) => { for (const d of [0, 0.1, 0.2]) voice({ type: 'sine', f: [[0, 400 + d * 900], [1, 900 + d * 900]], dur: 0.08, vol: 0.12, hold: 0.2 }, d, m); };
@@ -276,10 +297,12 @@ export const sfx = {
   record: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.26, 'triangle', 0.15, 0, i * 0.1)),   // yeni rekor
   power: (k) => {
     if (k === 'hop') tone(120, 0.3, 'sine', 0.35, 0.5);                         // güm
+    else if (k === 'bring') { for (const d of [0, 0.15, 0.3]) noise({ filt: 'bandpass', f: 500, Q: 0.8, dur: 0.12, vol: 0.2, atk: 0.04 }, d); tone(520, 0.4, 'triangle', 0.12, 2); }   // kanat çırpma
     else if (k === 'dig') { for (const d of [0, 0.08, 0.16]) noise({ filt: 'bandpass', f: 900, Q: 1.2, dur: 0.07, vol: 0.25 }, d); tone(500, 0.2, 'triangle', 0.13, 2, 0.24); }   // hart hurt, hop
     else if (k === 'grow') [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.1, 'triangle', 0.12, 0, i * 0.05));
     else tone(k === 'pull' ? 300 : 440, 0.35, 'triangle', 0.14, k === 'pull' ? 0.6 : 2);   // vınn
   },
+  crack: (last) => { for (const d of last ? [0, 0.05, 0.1, 0.16] : [0, 0.05]) noise({ filt: 'bandpass', f: 1500 - d * 5000, Q: 1, dur: 0.07, vol: 0.32, atk: 0.003 }, d); tone(last ? 150 : 210, 0.18, 'triangle', 0.2, 0.5); if (last) tone(880, 0.25, 'sine', 0.12, 1.5, 0.15); },   // fosil: çatırt
   drum: (v) => { const k = Math.min(1, v / 700); tone(190, 0.28, 'sine', 0.12 + 0.24 * k, 0.45); tone(420, 0.06, 'triangle', 0.1 * k, 0.6); },   // davul: güm
   tap: () => tone(660, 0.08, 'sine', 0.12),
   starLoss: () => { tone(988, 0.12, 'triangle', 0.13, 0.7); tone(659, 0.2, 'triangle', 0.1, 0.7, 0.1); },

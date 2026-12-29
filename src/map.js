@@ -30,7 +30,7 @@ const DECOR = [];
 for (let k = 0; k < WORLDS.length; k++) {
   const [bot, top] = worldSpan(k);
   const lo = Math.min(bot, 420), hi = Math.max(top, -((STAGES.length - 0.5) * STEP + END_H + 160));
-  const types = k === 0 ? ['fence', 'hay', 'tuft', 'tuft'] : k === 1 ? ['palm', 'bush', 'flower', 'palm'] : k === 2 ? ['wave', 'wave', 'bubble'] : k === 3 ? ['pine', 'pine', 'drift'] : ['acacia', 'acacia', 'dry', 'rock'];
+  const types = k === 0 ? ['fence', 'hay', 'tuft', 'tuft'] : k === 1 ? ['palm', 'bush', 'flower', 'palm'] : k === 2 ? ['wave', 'wave', 'bubble'] : k === 3 ? ['pine', 'pine', 'drift'] : k === 4 ? ['acacia', 'acacia', 'dry', 'rock'] : ['fern', 'fern', 'bone', 'egg'];
   for (let n = 0, tries = 0; n < 120 && tries < 1500; tries++) {
     const y = hi + rnd() * (lo - hi), x = -420 + rnd() * (W + 840);                  // yanlar: geniş ekranda görünür
     if (Math.abs(x - pathX(-y / STEP)) < 75) continue;   // yolun üstüne koyma
@@ -79,6 +79,16 @@ function drawDecor(d, sy) {
       break;
     case 'drift':                          // kar yığını
       ctx.fillStyle = 'rgba(235,242,252,0.85)'; ctx.beginPath(); ctx.ellipse(x, sy, 20 * s, 7 * s, 0, 0, 7); ctx.ellipse(x + 8 * s, sy - 4 * s, 11 * s, 7 * s, 0, 0, 7); ctx.fill(); break;
+    case 'fern':
+      ctx.strokeStyle = '#5E9450'; ctx.lineWidth = 4 * s; ctx.lineCap = 'round'; ctx.beginPath();
+      for (const a of [-1.1, -0.55, 0, 0.55, 1.1]) { ctx.moveTo(x, sy); ctx.quadraticCurveTo(x + Math.sin(a) * 10 * s, sy - 18 * s, x + Math.sin(a) * 22 * s, sy - Math.cos(a) * 20 * s + Math.abs(a) * 6 * s); }
+      ctx.stroke(); ctx.lineCap = 'butt'; break;
+    case 'bone':
+      ctx.strokeStyle = '#F3E6CF'; ctx.lineWidth = 5 * s; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 10 * s, sy + 4 * s); ctx.lineTo(x + 10 * s, sy - 4 * s); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.fillStyle = '#F3E6CF'; for (const [dx, dy] of [[-12, 1], [-10, 8], [12, -1], [10, -8]]) { ctx.beginPath(); ctx.arc(x + dx * s, sy + dy * s, 4 * s, 0, 7); ctx.fill(); } break;
+    case 'egg':
+      ctx.fillStyle = '#FFF1D8'; ctx.beginPath(); ctx.ellipse(x, sy, 9 * s, 12 * s, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#E79A7C';
+      for (const [dx, dy, r] of [[-3, -4, 2.4], [4, 1, 2.8], [-2, 5, 2]]) { ctx.beginPath(); ctx.arc(x + dx * s, sy + dy * s, r * s, 0, 7); ctx.fill(); } break;
     case 'acacia':
       ctx.strokeStyle = '#7A4A2C'; ctx.lineWidth = 4 * s; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, sy + 14 * s); ctx.lineTo(x, sy - 8 * s); ctx.moveTo(x, sy - 2 * s); ctx.lineTo(x - 10 * s, sy - 15 * s); ctx.moveTo(x, sy - 4 * s); ctx.lineTo(x + 10 * s, sy - 15 * s); ctx.stroke(); ctx.lineCap = 'butt';
       ctx.fillStyle = '#6F8F3C'; ctx.beginPath(); ctx.ellipse(x, sy - 17 * s, 24 * s, 7 * s, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#87A84A'; ctx.beginPath(); ctx.ellipse(x - 3 * s, sy - 21 * s, 16 * s, 6 * s, 0, 0, 7); ctx.fill(); break;

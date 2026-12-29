@@ -92,6 +92,26 @@ const SCENE = [
     for (let i = 0; i < 9; i++) for (const a of [-0.4, 0, 0.4]) { const x = 20 + i * 45, y = 572 + (i * 37) % 22; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * 18, y - Math.cos(a) * 18); g.stroke(); }
     if (!side) { g.strokeStyle = '#8A4A35'; g.lineWidth = 2.5; for (const [x, y, s] of [[92, 250, 1], [122, 236, 0.8], [290, 214, 0.9]]) { g.beginPath(); g.moveTo(x - 12 * s, y - 5 * s); g.quadraticCurveTo(x - 5 * s, y - 9 * s, x, y); g.quadraticCurveTo(x + 5 * s, y - 9 * s, x + 12 * s, y - 5 * s); g.stroke(); } }
   },
+  (g, top, side) => {                                        // Dinozorlar: yanardağ, lav, kaya sütunları, eğrelti otları
+    for (let i = 0; i < 26; i++) dot(g, (i * 137.5) % W, top + (i * 47.3) % (230 - top), 0.8 + (i % 3) * 0.4, 'rgba(255,240,220,0.5)');
+    if (!side) {
+      for (const [x, y, r] of [[214, 246, 20], [238, 222, 26], [272, 204, 32], [314, 196, 38]]) dot(g, x, y, r, 'rgba(98,74,120,0.55)');   // duman
+      dot(g, 200, 288, 54, 'rgba(255,150,80,0.35)');
+      tri(g, [[8, 620], [160, 284], [240, 284], [392, 620]], '#7A4E78');
+      tri(g, [[240, 284], [392, 620], [270, 620], [214, 284]], '#653E67');
+      hill(g, 200, 284, 40, 9, '#FF8A3D'); hill(g, 200, 283, 28, 5, '#FFD35C');
+      g.lineCap = g.lineJoin = 'round';
+      for (const [w, c] of [[13, '#F0562E'], [6, '#FFB347']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(184, 288); g.quadraticCurveTo(172, 340, 186, 380); g.quadraticCurveTo(196, 420, 170, 470); g.moveTo(218, 288); g.quadraticCurveTo(232, 330, 222, 366); g.stroke(); }
+    } else tri(g, [[60, 620], [180, 400], [250, 400], [360, 620]], '#7A4E78');
+    for (const [x, y, w] of [[36, 420, 46], [368, 396, 52]]) tri(g, [[x - w, 620], [x - w * 0.5, y], [x + w * 0.5, y - 10], [x + w, 620]], '#A06A86');
+    hill(g, 90, 670, 250, 140, '#8A9E5C'); hill(g, 330, 680, 250, 140, '#7C9152');
+    g.lineCap = 'round';
+    for (const [x, y, s] of [[34, 570, 1.1], [366, 566, 1.2], [128, 586, 0.8], [278, 588, 0.8]]) for (const a of [-1.15, -0.6, 0, 0.6, 1.15]) {   // eğrelti
+      const ex = x + Math.sin(a) * 52 * s, ey = y - Math.cos(a) * 46 * s + Math.abs(a) * 12;
+      g.strokeStyle = '#4C7A4B'; g.lineWidth = 9 * s; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.sin(a) * 26 * s, y - 44 * s, ex, ey); g.stroke();
+      g.strokeStyle = '#6FA65E'; g.lineWidth = 3 * s; g.stroke();
+    }
+  },
 ];
 
 let cache = { key: '' };                           // sadece ekrandaki dünya saklanır (bellek)

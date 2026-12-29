@@ -5,7 +5,7 @@ import { S } from './state.js';
 import { V } from './view.js';
 import { ctx, roundRect, circleBtn, drawAnimal, drawAnimalRot } from './render.js';
 import { drawIcon } from './art.js';
-import { burst } from './game.js';
+import { burst, crackRock } from './game.js';
 import { writeSave } from './save.js';
 import { sfx, haptic } from './audio.js';
 
@@ -29,6 +29,7 @@ function usable(k) {
   if ((S.used[k] || 0) >= PER_STAGE) return false;
   if (k === 'time') return S.started && S.movesLeft <= S.stageMoves - ADD_MOVES;
   if (k === 'pick') return S.movesLeft > 0 && pickOptions().length > 1;
+  if (k === 'hammer' && S.rocks.some((r) => r.hp > 0)) return true;
   return S.bodies.length > (k === 'shake' ? 1 : 0);
 }
 function pay(k) {
@@ -62,6 +63,8 @@ export function toolTap(p) {
     pay('pick'); S.cur = o[i]; sfx.perfect();
     return;
   }
+  const rk = S.rocks.find((r) => r.hp > 0 && Math.hypot(r.x - p.x, r.y - p.y) < r.r + 4);
+  if (rk) { pay('hammer'); crackRock(rk, true); return; }   // çekiç fosili tek vuruşta kırar
   let hit = null, d0 = 1e9;
   for (const b of S.bodies) { const d = Math.hypot(b.x - p.x, b.y - p.y) - b.r; if (d < 10 && d < d0) { hit = b; d0 = d; } }
   if (!hit) { sfx.tap(); return; }
