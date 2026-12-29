@@ -204,6 +204,12 @@ export const sfx = {
   star: (i) => tone([784, 988, 1319][i], 0.25, 'triangle', 0.18),
   tick: () => tone(1200, 0.05, 'square', 0.05),
   fail: () => [0, 0.15, 0.3].forEach((d, i) => tone([659, 587, 523][i], 0.3, 'triangle', 0.13, 0, d)),
+  perfect: () => { tone(1319, 0.1, 'sine', 0.13); tone(1976, 0.16, 'sine', 0.11, 0, 0.07); },   // tam isabet: "tın-tın"
+  power: (k) => {
+    if (k === 'hop') tone(120, 0.3, 'sine', 0.35, 0.5);                         // güm
+    else if (k === 'grow') [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.1, 'triangle', 0.12, 0, i * 0.05));
+    else tone(k === 'pull' ? 300 : 440, 0.35, 'triangle', 0.14, k === 'pull' ? 0.6 : 2);   // vınn
+  },
   tap: () => tone(660, 0.08, 'sine', 0.12),
   starLoss: () => { tone(988, 0.12, 'triangle', 0.13, 0.7); tone(659, 0.2, 'triangle', 0.1, 0.7, 0.1); },
 };

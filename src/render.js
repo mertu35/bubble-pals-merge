@@ -1,8 +1,9 @@
 // Çizim: tuval, hayvan görselleri, yardımcı şekiller, oyun ve sonuç ekranları
 
-import { W, H, HOVER_Y, STAR_AT, starX, EMOJI_FONT } from './config.js';
-import { CHAINS, STAGES, WORLDS, worldOf, pegAt } from './data.js';
+import { W, H, HOVER_Y, STAR_AT, starX, EMOJI_FONT, FENCE_R } from './config.js';
+import { CHAINS, STAGES, WORLDS, worldOf, pegAt, POWERS } from './data.js';
 import { S, useWorld } from './state.js';
+import { PULL_R } from './powers.js';
 import { ART, PAD, drawArt, drawIcon } from './art.js';
 import { sceneImage } from './scenery.js';
 import { buttons, clampX } from './game.js';
@@ -182,6 +183,44 @@ function drawPeg(peg) {
   ctx.lineWidth = 3; ctx.strokeStyle = moving ? '#B0533A' : '#7E5230'; ctx.stroke();
   ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.55, 0, 7); ctx.strokeStyle = moving ? '#F4B09C' : '#D8A673'; ctx.lineWidth = 2; ctx.stroke();
 }
+// Kabı bölen çit: dünyanın çerçeve renginde, tepesi yuvarlak direk
+function drawFence(f) {
+  const rim = WORLDS[worldOf(S.stageIdx)].rim;
+  ctx.lineCap = 'round';
+  for (const [w, c] of [[FENCE_R * 2, rim[1]], [FENCE_R * 2 - 5, rim[0]], [2, 'rgba(255,255,255,0.6)']]) {
+    ctx.lineWidth = w; ctx.strokeStyle = c;
+    ctx.beginPath(); ctx.moveTo(f.x, f.top); ctx.lineTo(f.x, S.BOX.b - 2); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+}
+// Hayvan güçleri: kimin ne yaptığı görünsün
+const POWER_COLOR = { hop: '255,190,60', fetch: '255,140,60', grow: '90,200,110', pull: '110,150,255' };
+function drawPowers() {
+  for (const p of S.powers) {
+    const rgb = POWER_COLOR[p.type], { x, y, r } = p.b, k = Math.min(1, p.t / 0.75), fade = 1 - k;
+    if (S.state === 'play') {
+      ctx.lineWidth = 6; ctx.strokeStyle = `rgba(${rgb},${0.9 * fade})`;
+      if (p.type === 'hop') for (const d of [1, 0.6]) {         // yere vuran dalga
+        ctx.beginPath(); ctx.ellipse(x, y + r * 0.8, r + 170 * k * d, (r + 170 * k * d) * 0.28, 0, 0, 7); ctx.stroke();
+      }
+      else if (p.type === 'pull') for (let i = 0; i < 3; i++) {  // içeri doğru daralan halkalar
+        const q = (p.t * 1.3 + i / 3) % 1;
+        ctx.strokeStyle = `rgba(${rgb},${0.75 * q * Math.min(1, (1.3 - p.t) * 3)})`;
+        ctx.beginPath(); ctx.arc(x, y, r + PULL_R * (1 - q), 0, 7); ctx.stroke();
+      }
+      else { ctx.beginPath(); ctx.arc(x, y, r + 26 * k, 0, 7); ctx.stroke(); }
+      if (p.type === 'grow' && p.to) {                           // yengeçten büyüyen hayvana
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(p.to.x, p.to.y); ctx.stroke();
+        ctx.beginPath(); ctx.arc(p.to.x, p.to.y, p.to.r + 20 * k, 0, 7); ctx.stroke();
+      }
+    }
+    if (p.item) {                                                // maymunun taşıdığı hayvan
+      ctx.setLineDash([4, 10]); ctx.lineWidth = 5; ctx.strokeStyle = `rgba(${rgb},0.9)`;
+      ctx.beginPath(); ctx.moveTo(p.from.x, p.from.y); ctx.lineTo(p.item.x, p.item.y); ctx.stroke(); ctx.setLineDash([]);
+      drawAnimal(p.item.L, p.item.x, p.item.y, p.item.r, 1, 'happy');
+    }
+  }
+}
 // Bekleyen oyuncuya ipucu: eşi olan hayvan parlar, el onu gösterir
 function drawHint(b) {
   const p = Math.abs(Math.sin(S.time * 4));
@@ -191,6 +230,15 @@ function drawHint(b) {
 }
 function drawFloats() {
   for (const f of S.floats) {
+    if (f.perfect) {                                  // tam isabet: + saat (süre kazandın)
+      ctx.globalAlpha = Math.min(1, (1 - f.t) / 0.35);
+      roundRect(f.x - 34, f.y - 17, 68, 34, 17); ctx.fillStyle = '#35B957'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+      ctx.font = '900 28px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFFFFF'; ctx.fillText('+', f.x - 15, f.y);
+      drawIcon(ctx, 'clock', f.x + 13, f.y, 12);
+      continue;
+    }
     const pop = Math.min(1, f.t / 0.15), size = Math.min(64, 30 + f.n * 6) * (0.5 + 0.5 * pop);
     ctx.globalAlpha = Math.min(1, (1 - f.t) / 0.35);
     ctx.font = `900 ${Math.round(size)}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -239,9 +287,11 @@ function renderPlay() {
   }
 
   if (S.stage.pegs) { S.stage.pegs.forEach(drawPegTrack); S.stage.pegs.forEach(drawPeg); }
+  if (S.stage.fences) S.stage.fences.forEach(drawFence);
   const cages = S.cages.filter((c) => !c.done);
   cages.forEach(drawPegTrack); cages.forEach(drawCage);
   for (const b of S.bodies) drawAnimalRot(b.L, b.x, b.y, b.r, b.a, b.sq, b.grow !== undefined && b.age < 1.4 ? 'happy' : blinkMood(b.ph));
+  drawPowers();
   if (S.state === 'play' && S.hint) drawHint(S.hint);
 
   // ---- üst panel ----
@@ -256,7 +306,8 @@ function renderPlay() {
   }
   if (S.costFx) {                                     // atışın yediği parça: kırmızı söner
     const x0 = starX(ratio), x1 = starX(Math.min(1, S.costFx.from / S.stageTime));
-    ctx.globalAlpha = 1 - S.costFx.t / 0.5; ctx.fillStyle = '#FF4646'; ctx.fillRect(x0, 11, Math.max(3, x1 - x0), 16); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1 - S.costFx.t / 0.5; ctx.fillStyle = S.costFx.gain ? '#FFFFFF' : '#FF4646';   // geri kazanılan süre beyaz parlar
+    ctx.fillRect(Math.min(x0, x1), 11, Math.max(3, Math.abs(x1 - x0)), 16); ctx.globalAlpha = 1;
   }
   // çubuk üstündeki yıldızlar: en soldaki hiç kaybolmaz, diğerleri çubuk geçince düşer
   drawStar(26, 19, 12, true);
@@ -280,7 +331,7 @@ function renderPlay() {
   // ev butonu
   circleBtn(30, 54, 22, '#7C8CF8', '#5E6EE0'); iconHome(30, 54, 24);
 
-  // hedef paneli: yapılacak hayvanlar, yapılanlar parlak + tik
+  // hedef paneli: yapılacak hayvanlar, yapılanlara tik
   const units = [];                         // her hedef birimi ayrı bir kutucuk
   S.stage.goals.forEach((g, gi) => { for (let k = 0; k < g.n; k++) units.push({ L: g.L, done: k < S.prog[gi] }); });
   for (const c of S.cages) units.push({ L: c.L, done: c.done, cage: true });
@@ -288,7 +339,7 @@ function renderPlay() {
   roundRect(62, 33, pw, 46, 23); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
   for (let k = 0; k < units.length; k++) {
     const x = 62 + 10 + slot / 2 + k * slot, done = units[k].done;
-    drawAnimal(units[k].L, x, 56, units[k].cage && !done ? 14 : 16, done || units[k].cage ? 1 : 0.35);
+    drawAnimal(units[k].L, x, 56, units[k].cage && !done ? 14 : 16);
     if (units[k].cage && !done) drawBubble(x, 56, 18);
     if (done) {
       ctx.beginPath(); ctx.arc(x + 14, 66, 9, 0, 7); ctx.fillStyle = '#4CD964'; ctx.fill();
@@ -306,6 +357,7 @@ function renderPlay() {
   for (let i = 0; i < cnt; i++) {
     const x = 10 + st * i + st / 2, y = 630;
     drawAnimal(i, x, y, st / 2 - 2, i <= S.save.seen[S.curW] ? 1 : 0.22);
+    if (i === POWERS[S.curW].L) drawStar(x + st / 2 - 6, y - st / 2 + 4, 8, true);   // güçlü hayvan
     if (S.stage.goals.some((g) => g.L === i)) { ctx.beginPath(); ctx.arc(x, y, st / 2, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = '#FF6B6B'; ctx.stroke(); }
   }
 
@@ -321,7 +373,11 @@ function renderPlay() {
       const cx = W / 2 + (k - (m - 1) / 2) * cw - (g.n > 1 ? 16 : 0);
       const R = m > 3 ? 27 : m > 2 ? 32 : m > 1 ? 38 : 50;
       if (s > 0) drawAnimal(g.L, cx, 335, (g.cage ? R * 0.78 : R) * s);
-      if (s > 0 && g.cage) drawBubble(cx, 335, R * s);
+      if (s > 0 && g.cage) {                  // nasıl yapılır: aynısı üstüne düşer, balon parlar
+        drawBubble(cx, 335, R * s);
+        const q = (S.introT * 1.1) % 1;
+        drawAnimal(g.L, cx, 282 + 24 * q * q, R * 0.42, q > 0.85 ? (1 - q) / 0.15 : 1);
+      }
       if (g.n > 1 && s >= 1) {
         ctx.fillStyle = '#FF6B6B'; ctx.font = 'bold 30px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('×' + g.n, cx + (m > 2 ? 44 : m > 1 ? 52 : 66), 337);

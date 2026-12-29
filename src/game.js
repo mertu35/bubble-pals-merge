@@ -1,9 +1,10 @@
 // Oyun kuralları: bölüm başlatma, bırakma, birleşme, kazanma/kaybetme, zaman akışı, butonlar
 
-import { W, H, FULL_W, HOVER_Y, SUBSTEPS, DANGER_TIME, COMBO_TIME, HINT_AFTER, HINT_LATE, DROP_GAP, HELP_STEP, HELP_MAX, STAR_AT, starX } from './config.js';
+import { W, H, FULL_W, HOVER_Y, SUBSTEPS, DANGER_TIME, COMBO_TIME, HINT_AFTER, HINT_LATE, DROP_GAP, HELP_STEP, HELP_MAX, STAR_AT, PERFECT, starX } from './config.js';
 import { STAGES, worldOf, pegAt } from './data.js';
 import { S, useWorld } from './state.js';
 import { step } from './physics.js';
+import { bornPower, updatePowers } from './powers.js';
 import { sfx, animalSound } from './audio.js';
 import { writeSave, totalStars, allDone } from './save.js';
 import { focusScroll, updateMap, pathX, nodeY, WALK_WAIT, WALK_TIME } from './map.js';
@@ -20,7 +21,9 @@ export function startStage(i) {
   if (k !== 1) S.LEVELS = S.LEVELS.map((l) => ({ ...l, r: l.r * k }));
   const w = S.stage.w || FULL_W;
   S.BOX = { l: W / 2 - w / 2, r: W / 2 + w / 2, t: 160, b: 600 };
-  S.bodies = []; S.particles = [];
+  S.particles = []; S.powers = [];
+  // köşelerde hazır bekleyen hayvanlar: [x, seviye]
+  S.bodies = (S.stage.start || []).map(([x, L]) => ({ x, y: S.BOX.b - S.LEVELS[L].r, vx: 0, vy: 0, a: 0, w: 0, L, r: S.LEVELS[L].r, age: 0, dead: false, sq: 0, sv: 0, ph: Math.random() * 3.4 }));
   S.prog = S.stage.goals.map(() => 0); S.heard = new Set(S.stage.items.map((g) => g.L));
   S.cages = (S.stage.cages || []).map((c) => ({ ...c, r: S.LEVELS[c.L].r + 6, done: false }));
   S.stage.items.forEach((g, k) => setTimeout(() => { if (S.state === 'play' && S.stageIdx === i) animalSound(g.L, 0.8); }, 250 + k * 700));  // hedefi sesle de tanıt
@@ -49,7 +52,7 @@ export function drop() {
   if (S.state !== 'play' || S.cooldown > 0) return;
   // gözle görülmeyen minik sapma: kusursuz üst üste dizilmeyi engeller
   const jitter = (Math.random() - 0.5) * 1.5;
-  S.bodies.push({ x: clampX(S.aimX, S.cur) + jitter, y: HOVER_Y, vx: 0, vy: 0, a: 0, w: 0, L: S.cur, r: S.LEVELS[S.cur].r, age: 0, dead: false, sq: 0, sv: 0, ph: Math.random() * 3.4 });
+  S.bodies.push({ x: clampX(S.aimX, S.cur) + jitter, y: HOVER_Y, vx: 0, vy: 0, a: 0, w: 0, L: S.cur, r: S.LEVELS[S.cur].r, age: 0, fresh: true, dead: false, sq: 0, sv: 0, ph: Math.random() * 3.4 });
   S.dropCount++; S.started = true; S.introT = 99; S.idleT = 0; S.hint = null;
   if (S.stage.cost) { S.costFx = { from: S.timeLeft, t: 0 }; S.timeLeft -= S.stage.cost; }   // her atış süreden bir parça yer
   S.cur = S.next; S.next = randLevel();
@@ -112,6 +115,30 @@ function updateSquash(dt) {
   }
 }
 
+// Tam isabet: bırakılan hayvan ilk eşine değdi -> atışın yediği süre fazlasıyla geri gelir
+function perfect(x, y) {
+  const gain = (S.stage.cost || 0) * PERFECT;
+  if (!gain) return;
+  S.costFx = { from: S.timeLeft, t: 0, gain: true };
+  S.timeLeft = Math.min(S.stageTime, S.timeLeft + gain);
+  S.floats.push({ x: Math.max(50, Math.min(W - 50, x)), y: y - 48, perfect: true, t: 0 });
+  burst(x, y, '#7BE38B', 10, 220); sfx.perfect();
+}
+
+// Yeni bir hayvan ortaya çıktı (birleşme ya da büyütme): hedefe say, sesini çıkar
+function born(x, y, L) {
+  if (L > S.save.seen[S.curW]) S.save.seen[S.curW] = L;
+  burst(x, y, S.LEVELS[L].c, 10 + L * 2, 160 + L * 15);
+  const gi = S.stage.goals.findIndex((g, k) => g.L === L && S.prog[k] < g.n);
+  if (gi >= 0) {                             // hedef hayvan: büyük ses + kutlama
+    S.prog[gi]++; S.made++;
+    sfx.goal(); setTimeout(() => animalSound(L, 1.3), 220);
+    burst(x, y, '#FFD93D', 30, 300);
+  } else if (!S.heard.has(L)) {              // bu bölümde ilk kez: kısık hayvan sesi
+    S.heard.add(L); sfx.merge(L); setTimeout(() => animalSound(L, 0.6), 120);
+  } else sfx.merge(L);
+}
+
 function doMerges(list) {
   let changed = false;
   for (const [a, b] of list) {
@@ -124,27 +151,23 @@ function doMerges(list) {
       sfx.goal(); burst(x, y, '#FFFFFF', 26, 320); burst(x, y, '#9BE3FF', 14, 200);
       const L0 = b.L; setTimeout(() => animalSound(L0, 1.3), 220);
     }
+    if ((a.fresh || b.fresh) && S.state === 'play') perfect(x, y);
     addCombo(x, y);
     if (a.L < S.MAX) {
       const L = a.L + 1;
-      S.bodies.push({ x, y, vx: (a.vx + b.vx) / 2, vy: (a.vy + b.vy) / 2 - 60, a: 0, w: (a.w + b.w) / 2, L, r: S.LEVELS[a.L].r,
-        age: 0.5, dead: false, grow: 0, sq: 0, sv: 6, ph: Math.random() * 3.4 });
-      if (L > S.save.seen[S.curW]) S.save.seen[S.curW] = L;
-      burst(x, y, S.LEVELS[L].c, 10 + L * 2, 160 + L * 15);
-      const gi = S.stage.goals.findIndex((g, k) => g.L === L && S.prog[k] < g.n);
-      if (gi >= 0) {                         // hedef hayvan: büyük ses + kutlama
-        S.prog[gi]++; S.made++;
-        sfx.goal(); setTimeout(() => animalSound(L, 1.3), 220);
-        burst(x, y, '#FFD93D', 30, 300);
-      } else if (!S.heard.has(L)) {            // bu bölümde ilk kez: kısık hayvan sesi
-        S.heard.add(L); sfx.merge(L); setTimeout(() => animalSound(L, 0.6), 120);
-      } else sfx.merge(L);
+      const nb = { x, y, vx: (a.vx + b.vx) / 2, vy: (a.vy + b.vy) / 2 - 60, a: 0, w: (a.w + b.w) / 2, L, r: S.LEVELS[a.L].r,
+        age: 0.5, dead: false, grow: 0, sq: 0, sv: 6, ph: Math.random() * 3.4 };
+      S.bodies.push(nb); bornPower(nb);
+      born(x, y, L);
     } else {
       burst(x, y, '#FFD24D', 60, 400);
       sfx.goal();
     }
   }
   if (changed) S.bodies = S.bodies.filter((b) => !b.dead);
+  checkWin();
+}
+function checkWin() {
   if (S.state === 'play' && S.stage.goals.every((g, k) => S.prog[k] >= g.n) && S.cages.every((c) => c.done)) win();
 }
 
@@ -186,6 +209,7 @@ export function update(dt) {
       step(h, merges);
       if (merges.length) doMerges(merges);
     }
+    if (S.state === 'play') { updatePowers(dt, (b) => born(b.x, b.y, b.L)); checkWin(); }
     for (const b of S.bodies) {                 // düşerken aniden durduysa ezilsin
       const hit = b.vy0 - b.vy;
       if (hit > 180) b.sv += Math.min(7, hit / 110);

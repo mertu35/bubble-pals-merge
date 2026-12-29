@@ -28,6 +28,12 @@ if (YT) {
   addEventListener('error', () => YT.health.logError());
 }
 
+// ---------- Android uygulaması buradan konuşur (android/): geri tuşu ve arka plana geçiş ----------
+if (!YT) window.__app = {
+  halt,
+  back() { if (!S.ready || S.state === 'map') return false; toMap(); return true; },   // false: uygulama kapansın
+};
+
 // ---------- Test kancası: tarayıcı konsolundan oyunu sürmek için; YouTube'da kapalı ----------
 if (!YT) window.__game = {
   get state() { return S.state; }, get stage() { return S.stageIdx; }, get made() { return S.made; },

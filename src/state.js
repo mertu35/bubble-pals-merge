@@ -15,6 +15,7 @@ export const S = {
   bodies: [], particles: [], cur: 0, next: 0, aimX: W / 2, cooldown: 0,
   starLost: [false, false], starFx: [], pegT: 0,   // pegT: hareketli engellerin saati
   cages: [],                                   // balondaki hayvanlar: { x, y, L, r, move?, done }
+  powers: [],                                  // o an çalışan hayvan güçleri (powers.js)
   prog: [], heard: new Set(),
   dangerT: 0, dropCount: 0, made: 0, timeLeft: 0, started: false, overT: 0, introT: 0,
   stageTime: 0,                                // bölümün süresi (tekrar deneyene ek süre dahil)

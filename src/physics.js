@@ -1,6 +1,6 @@
 // Fizik motoru: daireler, dönme, sürtünme, duvarlar ve (hareketli) engeller
 
-import { G } from './config.js';
+import { G, FENCE_R } from './config.js';
 import { pegAt } from './data.js';
 import { S } from './state.js';
 
@@ -25,7 +25,7 @@ export function step(h, merges) {
     b.x += b.vx * h; b.y += b.vy * h; b.a += b.w * h;
   }
   const n = S.bodies.length;
-  const solids = [...(S.stage.pegs || []), ...S.cages.filter((c) => !c.done)];   // engeller + balonlar
+  const solids = [...(S.stage.pegs || []), ...S.cages.filter((c) => !c.done), ...(S.stage.fences || [])];   // engeller, balonlar, çitler
   for (let it = 0; it < 2; it++) {
     const collect = it === 0 ? merges : null;   // birleşmeleri sadece ilk turda topla
     for (let i = 0; i < n; i++) {
@@ -36,6 +36,7 @@ export function step(h, merges) {
         const rs = a.r + b.r, d2 = dx * dx + dy * dy;
         if (collect && a.L === b.L && d2 < (rs + 2) * (rs + 2)) collect.push([a, b]);
         if (d2 >= rs * rs || d2 === 0) continue;
+        if (a.fresh || b.fresh) { if (a.L !== b.L) a.fresh = b.fresh = false; }   // ilk değdiği eşi değil: tam isabet kaçtı
         const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, ov = rs - d;
         const ma = a.r * a.r, mb = b.r * b.r, inv = 1 / (ma + mb);
         a.x -= nx * ov * mb * inv * 0.8; a.y -= ny * ov * mb * inv * 0.8;
@@ -77,7 +78,7 @@ export function step(h, merges) {
         }
       }
       if (b.y + b.r > S.BOX.b) {
-        b.y = S.BOX.b - b.r;
+        b.y = S.BOX.b - b.r; b.fresh = false;
         if (b.vy > 0) {
           const jn = (1 + 0.2) * b.vy * m; b.vy -= jn / m;
           const jt = wallFriction(b, b.vx - b.w * b.r, jn, MU_FLOOR);  // zemin: temas noktası (0,r)
@@ -86,7 +87,8 @@ export function step(h, merges) {
       }
       // engeller (kazıklar): sonsuz kütleli daireler; hareketliyse bağıl hız kullanılır
       for (const peg of solids) {
-        const p = pegAt(peg, S.pegT);
+        // çit: tepesi yuvarlak dik duvar -> hayvana en yakın noktası bir daire gibi davranır
+        const p = peg.top ? { x: peg.x, y: Math.max(peg.top, b.y), vx: 0, vy: 0, r: FENCE_R } : pegAt(peg, S.pegT);
         const dx = b.x - p.x, dy = b.y - p.y, rs = b.r + p.r, d2 = dx * dx + dy * dy;
         if (collect && peg.L === b.L && d2 < (rs + 3) * (rs + 3)) collect.push([b, peg]);   // aynı hayvan balona değdi
         if (d2 >= rs * rs || d2 === 0) continue;
