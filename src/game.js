@@ -1,22 +1,39 @@
 // Oyun kuralları: bölüm başlatma, bırakma, birleşme, kazanma/kaybetme, zaman akışı, butonlar
 
 import { W, H, FULL_W, HOVER_Y, SUBSTEPS, DANGER_TIME, COMBO_TIME, HINT_AFTER, HINT_LATE, DROP_GAP, HELP_STEP, HELP_MAX, STAR_AT, PERFECT, starX } from './config.js';
-import { STAGES, worldOf, pegAt } from './data.js';
+import { STAGES, ENDLESS, worldOf, pegAt } from './data.js';
 import { S, useWorld } from './state.js';
 import { step } from './physics.js';
 import { bornPower, updatePowers } from './powers.js';
 import { sfx, animalSound } from './audio.js';
-import { writeSave, totalStars, allDone } from './save.js';
+import { writeSave, totalStars, allDone, unlockedUpTo } from './save.js';
 import { focusScroll, updateMap, pathX, nodeY, WALK_WAIT, WALK_TIME } from './map.js';
 import { YT } from './sdk.js';
 
 function randLevel() {
-  const p = S.stage.pool;
+  const s = S.stage;
+  const p = s.pools ? s.pools.filter(([n]) => S.dropCount >= n).pop()[1] : s.pool;
   return p[Math.floor(Math.random() * p.length)];
 }
-export function startStage(i) {
+// Sonsuz mod: açık dünyalar sırayla gelir (her elde başka hayvanlar, başka güç)
+export function startEndless() {
+  const open = worldOf(unlockedUpTo()) + 1;
+  S.score = 0; S.bestAtStart = S.save.best; S.record = false;
+  startStage(-1, ENDLESS, (open - 1 + S.endlessRun++) % open);
+}
+function addScore(x, y, L, direct) {           // büyük hayvan çok puan; kombo ve tam isabet katlar
+  const n = L * (L + 1) * 5 * Math.min(5, S.combo) * (direct ? 2 : 1);
+  S.score += n;
+  S.floats.push({ x: Math.max(50, Math.min(W - 50, x)), y: y + 6, points: n, perfect: direct, t: 0 });
+  if (direct) sfx.perfect();
+  if (S.score <= S.save.best) return;
+  S.save.best = S.score;                       // anında: oyun yarıda kapansa da rekor kaybolmaz
+  if (!S.record && S.bestAtStart > 0) { sfx.record(); burst(W / 2, 56, '#FFD93D', 30, 260); }
+  S.record = true;
+}
+export function startStage(i, stage = STAGES[i], world = worldOf(i)) {
   S.walk = null; S.opened = -1;
-  S.stageIdx = i; S.stage = STAGES[i]; useWorld(worldOf(i));
+  S.stageIdx = i; S.stage = stage; useWorld(world);
   const k = S.stage.k || 1;                    // hayvan büyüklüğü: büyüdükçe kap daha çabuk dolar
   if (k !== 1) S.LEVELS = S.LEVELS.map((l) => ({ ...l, r: l.r * k }));
   const w = S.stage.w || FULL_W;
@@ -35,8 +52,12 @@ export function startStage(i) {
   S.cur = randLevel(); S.next = randLevel(); S.aimX = W / 2;
   S.state = 'play';
 }
-export function toMap() { S.state = 'map'; S.overT = 0; S.particles = []; S.floats = []; S.mapVel = 0;
-  S.mapScroll = focusScroll(S.stageIdx); S.mapGoal = null;      // az önce oynanan bölümün yanında aç
+export function toMap() {
+  const endless = S.stage.endless && S.state !== 'map';
+  if (endless && S.record) writeSave();
+  S.state = 'map'; S.overT = 0; S.particles = []; S.floats = []; S.mapVel = 0;
+  if (!endless) S.mapScroll = focusScroll(S.stageIdx);
+  S.mapGoal = null;      // az önce oynanan bölümün yanında aç
   if (S.opened >= 0) { S.walk = { from: S.opened, t: 0 }; S.mapGoal = focusScroll(S.opened + 1); }
   S.opened = -1;
 }
@@ -53,6 +74,7 @@ export function drop() {
   // gözle görülmeyen minik sapma: kusursuz üst üste dizilmeyi engeller
   const jitter = (Math.random() - 0.5) * 1.5;
   S.bodies.push({ x: clampX(S.aimX, S.cur) + jitter, y: HOVER_Y, vx: 0, vy: 0, a: 0, w: 0, L: S.cur, r: S.LEVELS[S.cur].r, age: 0, fresh: true, dead: false, sq: 0, sv: 0, ph: Math.random() * 3.4 });
+  if (S.stage.endless) S.combo = S.comboT = 0;   // puan katlayan kombo tek atışın zinciridir, hızlı yağdırmak sayılmaz
   S.dropCount++; S.started = true; S.introT = 99; S.idleT = 0; S.hint = null;
   if (S.stage.cost) { S.costFx = { from: S.timeLeft, t: 0 }; S.timeLeft -= S.stage.cost; }   // her atış süreden bir parça yer
   S.cur = S.next; S.next = randLevel();
@@ -151,8 +173,10 @@ function doMerges(list) {
       sfx.goal(); burst(x, y, '#FFFFFF', 26, 320); burst(x, y, '#9BE3FF', 14, 200);
       const L0 = b.L; setTimeout(() => animalSound(L0, 1.3), 220);
     }
-    if ((a.fresh || b.fresh) && S.state === 'play') perfect(x, y);
+    const direct = !!(a.fresh || b.fresh) && S.state === 'play';
+    if (direct) perfect(x, y);
     addCombo(x, y);
+    if (S.stage.endless) addScore(x, y, a.L + 1, direct);
     if (a.L < S.MAX) {
       const L = a.L + 1;
       const nb = { x, y, vx: (a.vx + b.vx) / 2, vy: (a.vy + b.vy) / 2 - 60, a: 0, w: (a.w + b.w) / 2, L, r: S.LEVELS[a.L].r,
@@ -168,6 +192,7 @@ function doMerges(list) {
   checkWin();
 }
 function checkWin() {
+  if (S.stage.endless) return;
   if (S.state === 'play' && S.stage.goals.every((g, k) => S.prog[k] >= g.n) && S.cages.every((c) => c.done)) win();
 }
 
@@ -184,9 +209,9 @@ export function win() {
 }
 function fail(reason) {
   S.state = 'fail'; S.overT = 0; S.failReason = reason;
-  S.help = Math.min(HELP_MAX, S.help + 1);
+  if (!S.stage.endless) S.help = Math.min(HELP_MAX, S.help + 1);
   writeSave();
-  sfx.fail();
+  if (S.stage.endless && S.record) { sfx.record(); confetti(); } else sfx.fail();
 }
 
 export function update(dt) {
@@ -219,7 +244,7 @@ export function update(dt) {
     // bekleme sayacı: parmak ya da fare oynayınca sıfırlanır
     if (S.aimX !== S.idleX) { S.idleX = S.aimX; S.idleT = 0; }
     S.idleT += dt;
-    S.hint = S.started && S.idleT > (S.stageIdx < 10 ? HINT_AFTER : HINT_LATE) ? findHint() : null;
+    S.hint = S.started && S.idleT > (S.stageIdx < 10 && !S.stage.endless ? HINT_AFTER : HINT_LATE) ? findHint() : null;
   }
   updateSquash(dt);
   if (S.state === 'play') {
@@ -281,6 +306,6 @@ export function buttons() {
   }
   return [
     { x: W / 2 - 95, y: 470, r: 34, act: toMap, icon: 'home' },
-    { x: W / 2 + 20, y: 470, r: 52, act: () => startStage(S.stageIdx), icon: 'retry', main: true },
+    { x: W / 2 + 20, y: 470, r: 52, act: S.stage.endless ? startEndless : () => startStage(S.stageIdx), icon: 'retry', main: true },
   ];
 }

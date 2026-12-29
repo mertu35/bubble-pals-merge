@@ -26,6 +26,10 @@ export const S = {
   wonStars: 0, failReason: 'time', lastTick: 0, pressing: false,
   time: 0,                                     // toplam geçen süre (animasyonlar için)
 
+  // sonsuz mod
+  score: 0, bestAtStart: 0, record: false,     // puan, el başındaki rekor, bu elde rekor kırıldı mı
+  endlessRun: 0,                               // her elde sıradaki açık dünya gelsin
+
   // harita kaydırma
   walk: null,                                  // yeni kilit açılışı: { from, t } yıldız from -> from+1 yürür
   opened: -1,                                  // bu kazanışta ilk kez geçilen bölüm
@@ -38,7 +42,7 @@ export const S = {
   lang: 'en',
 
   // kayıt
-  save: { stars: STAGES.map(() => 0), seen: CHAINS.map(() => 1) },
+  save: { stars: STAGES.map(() => 0), seen: CHAINS.map(() => 1), best: 0 },
 };
 
 // Hangi dünyanın hayvanları çizilecek / seslendirilecek

@@ -113,6 +113,10 @@ export function prepStage(s) {
 }
 STAGES.forEach(prepStage);
 
+// Sonsuz mod: süre ve hedef yok, kap dolana kadar puan toplanır. Havuz, atış sayısı arttıkça büyür: [atıştan itibaren, havuz]
+export const ENDLESS = { endless: true, time: Infinity, pool: P1, items: [], goals: [], pools: [[0, P1], [12, P2], [40, P4]] };
+export const ENDLESS_AT = 5;                      // bu kadar bölüm geçilince açılır
+
 // Dünyalar: haritada ve oyunda renkler, tabelada gösterilen hayvanlar
 // tint: manzaranın üstüne çarpılan ışık [üst, alt] (günün saati hissi)
 export const WORLDS = [

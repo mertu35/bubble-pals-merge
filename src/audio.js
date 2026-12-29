@@ -205,6 +205,7 @@ export const sfx = {
   tick: () => tone(1200, 0.05, 'square', 0.05),
   fail: () => [0, 0.15, 0.3].forEach((d, i) => tone([659, 587, 523][i], 0.3, 'triangle', 0.13, 0, d)),
   perfect: () => { tone(1319, 0.1, 'sine', 0.13); tone(1976, 0.16, 'sine', 0.11, 0, 0.07); },   // tam isabet: "tın-tın"
+  record: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.26, 'triangle', 0.15, 0, i * 0.1)),   // yeni rekor
   power: (k) => {
     if (k === 'hop') tone(120, 0.3, 'sine', 0.35, 0.5);                         // güm
     else if (k === 'grow') [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.1, 'triangle', 0.12, 0, i * 0.05));

@@ -3,10 +3,10 @@
 import { W, H } from './config.js';
 import { S } from './state.js';
 import { cv } from './render.js';
-import { drag, clampScroll, mapNodeAt } from './map.js';
+import { drag, clampScroll, mapNodeAt, ENDLESS_NODE } from './map.js';
 import { STAGES } from './data.js';
 import { unlockedUpTo } from './save.js';
-import { buttons, startStage, toMap, toEnd, drop, clampX } from './game.js';
+import { buttons, startStage, startEndless, toMap, toEnd, drop, clampX } from './game.js';
 import { unlockAudio, sfx } from './audio.js';
 
 function toLocal(e) {
@@ -65,7 +65,8 @@ cv.addEventListener('pointerup', (e) => {
     if (!drag.moved) {
       S.mapVel = 0;
       const i = drag.node; drag.node = -1;       // parmağın ilk bastığı bölüm
-      if (i >= 0) { sfx.tap(); if (i < STAGES.length) startStage(i); else toEnd(); }
+      if (i === ENDLESS_NODE) { sfx.tap(); startEndless(); }
+      else if (i >= 0) { sfx.tap(); if (i < STAGES.length) startStage(i); else toEnd(); }
     } else if (performance.now() - drag.lt > 80) S.mapVel = 0;   // durup bıraktıysa fırlatma yok
     return;
   }

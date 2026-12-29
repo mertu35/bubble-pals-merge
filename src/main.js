@@ -5,7 +5,7 @@ import { S, useWorld } from './state.js';
 import { YT } from './sdk.js';
 import { unlockAudio, animalSound, setPaused, setAudioOn } from './audio.js';
 import { loadSave, writeSave, unlockedUpTo } from './save.js';
-import { startStage, toMap, toEnd, drop, update, win as forceWin } from './game.js';
+import { startStage, startEndless, toMap, toEnd, drop, update, win as forceWin } from './game.js';
 import { render } from './render.js';
 import { pathX, nodeY, focusScroll } from './map.js';
 import { initInput } from './input.js';
@@ -44,6 +44,7 @@ if (!YT) window.__game = {
   get starLost() { return S.starLost.slice(); }, get failReason() { return S.failReason; },
   get scroll() { return S.mapScroll; },
   start(i) { S.help = 0; startStage(i); },                 // ek süre yardımı olmadan (bot ölçümü bozulmasın)
+  endless() { startEndless(); }, get score() { return S.score; }, get best() { return S.save.best; },
   retry() { startStage(S.stageIdx); },                    // tekrar düğmesi gibi: yardım korunur
   get combo() { return S.combo; }, get hint() { return S.hint && { x: S.hint.x, y: S.hint.y, L: S.hint.L }; }, toMap() { toMap(); }, end() { toEnd(); }, halt,
   win() { S.prog = S.stage.goals.map((g) => g.n); S.cages.forEach((c) => { c.done = true; }); S.bodies = []; forceWin(); },   // akış testi

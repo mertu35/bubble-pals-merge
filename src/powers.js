@@ -18,11 +18,11 @@ export function bornPower(b) {
   if (p && b.L === p.L) S.powers.push({ type: p.type, b, t: 0, fired: false });
 }
 
-// Aynı türden, birbirine en uzak çift değil en büyük çift: en çok işe yarayan
+// Aynı türden en büyük çift: en çok işe yarayan. Sonsuz modda sadece maymundan küçükler (yoksa Orman puanı ikiye katlanıyor)
 function bestPair(self) {
   let best = null;
   for (const a of S.bodies) for (const b of S.bodies) {
-    if (a === b || a === self || b === self || a.L !== b.L || a.y > b.y || a.L >= S.MAX) continue;   // a: üstteki, kolay alınır
+    if (a === b || a === self || b === self || a.L !== b.L || a.y > b.y || a.L >= S.MAX || (S.stage.endless && a.L >= self.L)) continue;   // a: üstteki, kolay alınır
     if (!best || a.L > best[0].L) best = [a, b];
   }
   return best;

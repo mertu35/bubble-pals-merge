@@ -1,11 +1,11 @@
 // Harita: aşağıdan yukarı kaydırılan yol, dünya bölgeleri, süsler, bölüm düğümleri
 
 import { W, H } from './config.js';
-import { STAGES, WORLDS, worldOf } from './data.js';
+import { STAGES, WORLDS, ENDLESS_AT, worldOf } from './data.js';
 import { drawIcon } from './art.js';
 import { S, useWorld } from './state.js';
-import { ctx, roundRect, drawAnimal, drawStar, drawBubble, countBadge, iconLock } from './render.js';
-import { unlockedUpTo, totalStars, allDone } from './save.js';
+import { ctx, roundRect, drawAnimal, drawStar, drawBubble, countBadge, iconLock, iconEndless, circleBtn } from './render.js';
+import { unlockedUpTo, totalStars, allDone, endlessOpen } from './save.js';
 
 // ---------- Harita (aşağıdan yukarı kaydırılan yol) ----------
 // İçerik koordinatı: bölüm i'nin yüksekliği -i*STEP. Ekran y = MAP_BASE + içerikY + mapScroll
@@ -188,6 +188,8 @@ export function renderMap() {
     drawIcon(ctx, 'hand', pathX(0) + d * 0.8, nodeY(0) + d * 0.45, 26, -1.06);
   }
 
+  drawEndlessButton();
+
   // üst bilgi: toplam yıldız (kaymaz)
   const fade = ctx.createLinearGradient(0, 0, 0, 90);
   fade.addColorStop(0, 'rgba(255,255,255,0.55)'); fade.addColorStop(1, 'rgba(255,255,255,0)');
@@ -198,7 +200,28 @@ export function renderMap() {
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(`${totalStars()}/${STAGES.length * 3}`, W / 2 - 14, 47);
 }
+// Sonsuz mod düğmesi: haritanın sağ altında durur, kaymaz
+const EB = { x: W - 48, y: H - 62, r: 32 };
+export const ENDLESS_NODE = -2;
+function drawEndlessButton() {
+  if (endlessOpen()) {
+    const r = EB.r * (drag.on && drag.node === ENDLESS_NODE ? 1.12 : S.save.best ? 1 : 1 + Math.sin(S.time * 5) * 0.06);   // hiç oynanmadıysa nabız atar
+    circleBtn(EB.x, EB.y, r, '#A56BF0', '#7B45C4'); iconEndless(EB.x, EB.y, r * 0.95);
+    if (!S.save.best) return;
+    ctx.font = 'bold 15px system-ui,sans-serif';
+    const t = String(S.save.best), w = ctx.measureText(t).width + 34, x = Math.min(EB.x - w / 2, W - w - 6);
+    roundRect(x, EB.y + 32, w, 24, 12); ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill();
+    drawIcon(ctx, 'crown', x + 14, EB.y + 44, 8);
+    ctx.fillStyle = '#3A3A5A'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, x + 26, EB.y + 45);
+  } else {                                       // kilitli: kaçıncı bölümden sonra açılacağı yazar
+    circleBtn(EB.x, EB.y, EB.r, '#C3C9D6', '#A3AABC'); iconEndless(EB.x, EB.y, EB.r * 0.95);
+    roundRect(EB.x - 27, EB.y + 24, 54, 24, 12); ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill();
+    iconLock(EB.x - 12, EB.y + 34, 20);
+    ctx.font = 'bold 15px system-ui,sans-serif'; ctx.fillStyle = '#5B6078'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(ENDLESS_AT, EB.x + 5, EB.y + 37);
+  }
+}
 export function mapNodeAt(p) {
+  if (Math.hypot(p.x - EB.x, p.y - EB.y) < EB.r + 8) return endlessOpen() ? ENDLESS_NODE : -1;
   const top = unlockedUpTo();
   for (let i = 0; i <= top; i++) if (Math.hypot(p.x - pathX(i), p.y - nodeY(i)) < 50) return i;
   if (allDone() && Math.hypot(p.x - pathX(STAGES.length), p.y - nodeY(STAGES.length)) < 55) return STAGES.length;   // son yıldız: bitiş ekranı

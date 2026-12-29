@@ -445,6 +445,11 @@ const ICON = {
     for (let i = 0; i < 4; i++) { const a = i / 4 * TAU; oval(g, Math.cos(a) * 0.47, 0.04 + Math.sin(a) * 0.47, 0.045, 0.045, '#C9C2CE'); }
     line(g, 0, 0.04, 0, -0.3, INK, 0.1); line(g, 0, 0.04, 0.24, 0.16, INK, 0.1); oval(g, 0, 0.04, 0.07, 0.07, INK);
   },
+  crown: (g) => {                                 // rekor tacı
+    g.beginPath(); g.moveTo(-0.8, 0.6); g.lineTo(-0.95, -0.4); g.lineTo(-0.42, 0.02); g.lineTo(0, -0.75); g.lineTo(0.42, 0.02); g.lineTo(0.95, -0.4); g.lineTo(0.8, 0.6); g.closePath();
+    g.fillStyle = '#FFD23F'; g.fill(); g.strokeStyle = '#C48A12'; g.lineWidth = 0.13; g.lineJoin = 'round'; g.stroke();
+    for (const [x, c] of [[-0.45, '#4D96FF'], [0, '#FF6B6B'], [0.45, '#4D96FF']]) oval(g, x, 0.3, 0.12, 0.12, c);
+  },
   full: (g) => {                                  // ağzına kadar dolu kap, taşan toplar
     const ball = (x, y, r, f, e) => { oval(g, x, y, r, r, f, 0, e, 0.06); oval(g, x - r * 0.35, y - r * 0.4, r * 0.25, r * 0.15, 'rgba(255,255,255,0.6)', -0.6); };
     ball(-0.02, -0.72, 0.28, '#FF8A7A', '#B8483A'); ball(-0.42, -0.36, 0.3, '#FFE04F', '#E9A800'); ball(0.38, -0.34, 0.32, '#8EDB8E', '#4C8A3A');
