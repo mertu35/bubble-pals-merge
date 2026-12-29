@@ -4,6 +4,7 @@ import { W, H } from './config.js';
 import { STAGES, WORLDS, worldOf } from './data.js';
 import { drawIcon } from './art.js';
 import { S, useWorld } from './state.js';
+import { V } from './view.js';
 import { ctx, roundRect, drawAnimal, drawStar, drawBubble, countBadge, iconLock, iconHome, circleBtn } from './render.js';
 import { unlockedUpTo, totalStars, allDone } from './save.js';
 
@@ -20,7 +21,7 @@ export const focusScroll = (i) => clampScroll(i * STEP - (MAP_BASE - H * 0.55));
 
 // Dünya bölgelerinin içerik koordinatları: [alt, üst]
 const worldSpan = (k) => [k === 0 ? 1e4 : -(k * 10 - 0.5) * STEP,
-  k === WORLDS.length - 1 ? -((STAGES.length - 0.5) * STEP + END_H) : -(k * 10 + 9.5) * STEP];
+  k === WORLDS.length - 1 ? -1e5 : -(k * 10 + 9.5) * STEP];
 
 // Sabit tohumlu rastgele süsler (her açılışta aynı yerde dursun)
 let seed = 7;
@@ -28,10 +29,10 @@ const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const DECOR = [];
 for (let k = 0; k < WORLDS.length; k++) {
   const [bot, top] = worldSpan(k);
-  const lo = Math.min(bot, 200), hi = top;
+  const lo = Math.min(bot, 420), hi = Math.max(top, -((STAGES.length - 0.5) * STEP + END_H + 160));
   const types = k === 0 ? ['fence', 'hay', 'tuft', 'tuft'] : k === 1 ? ['palm', 'bush', 'flower', 'palm'] : k === 2 ? ['wave', 'wave', 'bubble'] : ['pine', 'pine', 'drift'];
-  for (let n = 0, tries = 0; n < 34 && tries < 500; tries++) {
-    const y = hi + rnd() * (lo - hi), x = 20 + rnd() * (W - 40);
+  for (let n = 0, tries = 0; n < 120 && tries < 1500; tries++) {
+    const y = hi + rnd() * (lo - hi), x = -420 + rnd() * (W + 840);                  // yanlar: geniş ekranda görünür
     if (Math.abs(x - pathX(-y / STEP)) < 75) continue;   // yolun üstüne koyma
     DECOR.push({ k, x, y, t: types[Math.floor(rnd() * types.length)], s: 0.8 + rnd() * 0.5 }); n++;
   }
@@ -97,28 +98,32 @@ export function renderMap() {
   // dünya bölgeleri
   for (let k = 0; k < WORLDS.length; k++) {
     const [bot, top] = worldSpan(k);
-    const y1 = Math.min(H, MAP_BASE + bot + S.mapScroll), y0 = Math.max(0, MAP_BASE + top + S.mapScroll);
-    if (y1 <= 0 || y0 >= H) continue;
-    ctx.fillStyle = WORLDS[k].ground; ctx.fillRect(0, y0, W, y1 - y0);
+    const y1 = Math.min(V.b, MAP_BASE + bot + S.mapScroll), y0 = Math.max(V.t, MAP_BASE + top + S.mapScroll);
+    if (y1 <= V.t || y0 >= V.b) continue;
+    ctx.fillStyle = WORLDS[k].ground; ctx.fillRect(V.l, y0, V.r - V.l, y1 - y0);
   }
   // yumuşak geçişler
   for (let k = 1; k < WORLDS.length; k++) {
     const yb = MAP_BASE + worldSpan(k)[0] + S.mapScroll;
-    if (yb < -40 || yb > H + 40) continue;
+    if (yb < V.t - 40 || yb > V.b + 40) continue;
     const g = ctx.createLinearGradient(0, yb - 30, 0, yb + 30);
     g.addColorStop(0, WORLDS[k].ground); g.addColorStop(1, WORLDS[k - 1].ground);
-    ctx.fillStyle = g; ctx.fillRect(0, yb - 30, W, 60);
+    ctx.fillStyle = g; ctx.fillRect(V.l, yb - 30, V.r - V.l, 60);
   }
   // süsler
   for (const d of DECOR) {
     const sy = MAP_BASE + d.y + S.mapScroll;
-    if (sy > -40 && sy < H + 40) drawDecor(d, sy);
+    if (sy > V.t - 40 && sy < V.b + 40 && d.x > V.l - 40 && d.x < V.r + 40) drawDecor(d, sy);
   }
 
   // yol
   const tMax = STAGES.length + 0.01;
   const roadPts = [];
-  for (let t = -1.5; t <= tMax; t += 0.1) roadPts.push([pathX(t), MAP_BASE - t * STEP + S.mapScroll]);
+  for (let t = Math.max(-4, (MAP_BASE + S.mapScroll - V.b) / STEP - 0.4); t <= tMax; t += 0.1) {   // sadece ekrandaki parça
+    const y = MAP_BASE - t * STEP + S.mapScroll;
+    roadPts.push([pathX(t), y]);
+    if (y < V.t - 40) break;
+  }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const [wdt, col] of [[34, '#D9BD7E'], [26, '#F5E6B8']]) {
     ctx.lineWidth = wdt; ctx.strokeStyle = col; ctx.beginPath();
@@ -137,7 +142,7 @@ export function renderMap() {
   // bölüm düğümleri
   for (let i = 0; i < STAGES.length; i++) {
     const x = pathX(i), y = nodeY(i);
-    if (y < -70 || y > H + 70) continue;
+    if (y < V.t - 70 || y > V.b + 70) continue;
     useWorld(worldOf(i));
     const s = STAGES[i], open = i <= top, isNext = i === top;
     const r = 38 * (drag.on && drag.node === i ? 1.15 : isNext ? 1 + Math.sin(S.time * 5) * 0.06 : 1);   // basılan bölüm şişer
@@ -171,7 +176,7 @@ export function renderMap() {
 
   // yolun sonu: tüm bölümler geçilince altına dönen büyük yıldız
   const ey = nodeY(STAGES.length);
-  if (ey > -80 && ey < H + 80) {
+  if (ey > V.t - 80 && ey < V.b + 80) {
     const all = allDone(), x = pathX(STAGES.length);
     ctx.beginPath(); ctx.arc(x, ey, 50, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
     drawStar(x, ey + 2, all ? 36 * (1 + Math.sin(S.time * 4) * 0.06) : 36, all);
@@ -189,21 +194,22 @@ export function renderMap() {
   }
 
   // üst bilgi: toplam yıldız (kaymaz)
-  const fade = ctx.createLinearGradient(0, 0, 0, 90);
+  const y0 = V.hud, fadeH = y0 - V.t + 90;
+  const fade = ctx.createLinearGradient(0, V.t, 0, V.t + fadeH);
   fade.addColorStop(0, 'rgba(255,255,255,0.55)'); fade.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = fade; ctx.fillRect(0, 0, W, 90);
-  circleBtn(MB.x, MB.y, MB.r * (drag.on && drag.node === MENU_NODE ? 1.12 : 1), '#7C8CF8', '#5E6EE0'); iconHome(MB.x, MB.y, 24);
-  roundRect(W / 2 - 92, 18, 184, 54, 27); ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill();
-  drawStar(W / 2 - 40, 45, 18, true);
+  ctx.fillStyle = fade; ctx.fillRect(V.l, V.t, V.r - V.l, fadeH);
+  circleBtn(MB.x, MB.y + y0, MB.r * (drag.on && drag.node === MENU_NODE ? 1.12 : 1), '#7C8CF8', '#5E6EE0'); iconHome(MB.x, MB.y + y0, 24);
+  roundRect(W / 2 - 92, 18 + y0, 184, 54, 27); ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill();
+  drawStar(W / 2 - 40, 45 + y0, 18, true);
   ctx.font = 'bold 28px system-ui,sans-serif'; ctx.fillStyle = '#3A3A5A';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(`${totalStars()}/${STAGES.length * 3}`, W / 2 - 14, 47);
+  ctx.fillText(`${totalStars()}/${STAGES.length * 3}`, W / 2 - 14, 47 + y0);
 }
 // Ana menüye dönüş düğmesi: sol üstte durur, kaymaz
 const MB = { x: 38, y: 45, r: 22 };
 export const MENU_NODE = -2;
 export function mapNodeAt(p) {
-  if (Math.hypot(p.x - MB.x, p.y - MB.y) < MB.r + 12) return MENU_NODE;
+  if (Math.hypot(p.x - MB.x, p.y - MB.y - V.hud) < MB.r + 12) return MENU_NODE;
   const top = unlockedUpTo();
   for (let i = 0; i <= top; i++) if (Math.hypot(p.x - pathX(i), p.y - nodeY(i)) < 50) return i;
   if (allDone() && Math.hypot(p.x - pathX(STAGES.length), p.y - nodeY(STAGES.length)) < 55) return STAGES.length;   // son yıldız: bitiş ekranı

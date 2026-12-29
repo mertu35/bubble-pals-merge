@@ -1,8 +1,9 @@
 // Oyun kuralları: bölüm başlatma, bırakma, birleşme, kazanma/kaybetme, zaman akışı, butonlar
 
-import { W, H, FULL_W, HOVER_Y, SUBSTEPS, DANGER_TIME, COMBO_TIME, HINT_AFTER, HINT_LATE, DROP_GAP, HELP_STEP, HELP_MAX, STAR_AT, PERFECT, starX } from './config.js';
+import { W, FULL_W, HOVER_Y, SUBSTEPS, DANGER_TIME, COMBO_TIME, HINT_AFTER, HINT_LATE, DROP_GAP, HELP_STEP, HELP_MAX, STAR_AT, PERFECT, starX } from './config.js';
 import { STAGES, ENDLESS, worldOf, pegAt } from './data.js';
 import { S, useWorld } from './state.js';
+import { V } from './view.js';
 import { step } from './physics.js';
 import { bornPower, updatePowers } from './powers.js';
 import { sfx, animalSound, haptic } from './audio.js';
@@ -30,7 +31,7 @@ function addScore(x, y, L, direct) {           // büyük hayvan çok puan; komb
   if (direct) sfx.perfect();
   if (S.score <= S.save.best) return;
   S.save.best = S.score;                       // anında: oyun yarıda kapansa da rekor kaybolmaz
-  if (!S.record && S.bestAtStart > 0) { sfx.record(); burst(W / 2, 56, '#FFD93D', 30, 260); }
+  if (!S.record && S.bestAtStart > 0) { sfx.record(); burst(W / 2, 56 + V.hud, '#FFD93D', 30, 260); }
   S.record = true;
 }
 export function startStage(i, stage = STAGES[i], world = worldOf(i)) {
@@ -96,8 +97,9 @@ function burst(x, y, color, n, speed) {
 }
 function confetti() {
   const cols = ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#C77DFF'];
-  for (let i = 0; i < 90; i++) {
-    S.particles.push({ x: Math.random() * W, y: -10 - Math.random() * 80, vx: (Math.random() - 0.5) * 120,
+  const wide = Math.min(2.5, (V.r - V.l) / W);
+  for (let i = 0; i < 90 * wide; i++) {
+    S.particles.push({ x: V.l + Math.random() * (V.r - V.l), y: V.t - 10 - Math.random() * 80, vx: (Math.random() - 0.5) * 120,
       vy: 100 + Math.random() * 150, life: 2.2 + Math.random(), t: 0,
       c: cols[i % cols.length], s: 4 + Math.random() * 4 });
   }
@@ -304,14 +306,14 @@ export function update(dt) {
   for (const f of S.floats) { f.t += dt; f.y -= 45 * dt; }
   S.floats = S.floats.filter((f) => f.t < 1);
   for (const p of S.particles) { p.t += dt; p.vy += 500 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
-  S.particles = S.particles.filter((p) => p.t < p.life && p.y < H + 20);
+  S.particles = S.particles.filter((p) => p.t < p.life && p.y < V.b + 20);
 }
 
 // ---------- Butonlar (çizim ve dokunma aynı listeyi kullanır) ----------
 export function buttons() {
   if (S.state === 'menu') return menuButtons();
   if (S.state === 'map' || S.state === 'intro') return [];
-  if (S.state === 'play') return [{ x: 30, y: 54, r: 22, act: toMap }];
+  if (S.state === 'play') return [{ x: 30, y: 54 + V.hud, r: 22, act: toMap }];
   if (S.overT < 0.6) return [];
   if (S.state === 'end') return [{ x: W / 2, y: 560, r: 52, act: toMap, icon: 'play', main: true }];
   if (S.state === 'win') {

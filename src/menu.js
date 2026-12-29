@@ -3,6 +3,7 @@
 import { W, H } from './config.js';
 import { STAGES, worldOf } from './data.js';
 import { S, useWorld } from './state.js';
+import { V } from './view.js';
 import { ctx, background, roundRect, drawAnimal, drawStar, circleBtn, iconEndless } from './render.js';
 import { drawIcon } from './art.js';
 import { drawCredit } from './intro.js';
@@ -16,9 +17,9 @@ const toggle = (k) => () => { S.save.opt[k] = !S.save.opt[k]; applyVolume(); if 
 export function menuButtons() {
   const opts = ['music', 'sfx', ...(canVibrate ? ['vib'] : [])];
   return [
-    { x: W / 2, y: 335, w: 320, h: 100, act: startEndless, sel: 0, main: S.menuSel === 0 },
-    { x: W / 2, y: 452, w: 320, h: 100, act: () => { S.stageIdx = unlockedUpTo(); toMap(); }, sel: 1, main: S.menuSel === 1 },
-    ...opts.map((k, i) => ({ x: W / 2 + (i - (opts.length - 1) / 2) * 66, y: 552, r: 23, act: toggle(k), opt: k })),
+    { x: W / 2, y: 335 + V.hud * 0.15, w: 320, h: 100, act: startEndless, sel: 0, main: S.menuSel === 0 },
+    { x: W / 2, y: 452 + V.foot * 0.1, w: 320, h: 100, act: () => { S.stageIdx = unlockedUpTo(); toMap(); }, sel: 1, main: S.menuSel === 1 },
+    ...opts.map((k, i) => ({ x: W / 2 + (i - (opts.length - 1) / 2) * 66, y: 552 + V.foot * 0.4, r: 23, act: toggle(k), opt: k })),
   ];
 }
 function title(text, y, size, colors, phase) {
@@ -76,17 +77,18 @@ function optButton(b) {
 }
 export function renderMenu() {
   const wi = worldOf(unlockedUpTo()); useWorld(wi); background(wi);
-  title('Bubble Pals', 84, 62, ['#FF6B6B', '#FF9F1C', '#F2B705', '#35B957', '#2F8FE0', '#A56BF0'], 0);
-  title('Merge', 146, 46, ['#2F8FE0', '#A56BF0', '#FF6B6B', '#FF9F1C', '#35B957'], 3);
+  title('Bubble Pals', 84 + V.hud * 0.55, 62, ['#FF6B6B', '#FF9F1C', '#F2B705', '#35B957', '#2F8FE0', '#A56BF0'], 0);
+  title('Merge', 146 + V.hud * 0.55, 46, ['#2F8FE0', '#A56BF0', '#FF6B6B', '#FF9F1C', '#35B957'], 3);
   for (let i = 0; i < 5; i++) {                    // son açılan dünyanın hayvanları sırayla zıplar
     const hop = Math.max(0, Math.sin(S.time * 3 - i * 0.9));
-    drawAnimal(i * 2, 56 + i * 72, 240 - hop * 16, [24, 28, 32, 28, 24][i], 1, hop > 0.3 ? 'happy' : 'open');
+    drawAnimal(i * 2, 56 + i * 72, 240 + V.hud * 0.35 - hop * 16, [24, 28, 32, 28, 24][i], 1, hop > 0.3 ? 'happy' : 'open');
   }
   const [endless, adventure] = TEXT[S.lang] || TEXT.en, [a, b, ...opts] = menuButtons();
   const small = (t, x, y) => { ctx.font = 'bold 20px system-ui,sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(t, x + 18, y + 1); };
   card(a, '#A56BF0', '#7B45C4', (x, y, s) => iconEndless(x, y, s * 1.15), endless, (x, y) => { drawIcon(ctx, 'crown', x, y, 11); small(String(S.save.best), x, y); });
   card(b, '#3FBF63', '#27914A', iconRoute, adventure, (x, y) => { drawStar(x, y, 12, true); small(`${totalStars()}/${STAGES.length * 3}`, x, y); });
   opts.forEach(optButton);
-  roundRect(W / 2 - 62, 598, 124, 40, 20); ctx.fillStyle = 'rgba(7,71,79,0.88)'; ctx.fill();   // yapımcı imzası
-  drawCredit(ctx, W / 2, 618, 22);
+  const cy = 618 + V.foot * 0.75;
+  roundRect(W / 2 - 62, cy - 20, 124, 40, 20); ctx.fillStyle = 'rgba(7,71,79,0.88)'; ctx.fill();   // yapımcı imzası
+  drawCredit(ctx, W / 2, cy, 22);
 }

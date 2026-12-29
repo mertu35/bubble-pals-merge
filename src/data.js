@@ -7,13 +7,13 @@ const mk = (list) => list.map(([e, c], i) => ({ e, c, r: SIZES[i] }));
 // Her dünyanın kendi zinciri. İki aynısı birleşince bir sonrakine dönüşür.
 export const CHAINS = [
   mk([['🐣', '#FFE45C'], ['🐭', '#E4E2F0'], ['🐰', '#EDE4E0'], ['🐱', '#FFBE73'], ['🐶', '#D9B48F'],     // Çiftlik
-      ['🐑', '#F4F1E8'], ['🐐', '#D8D2C4'], ['🐷', '#FFB3C7'], ['🐴', '#C98F5E'], ['🐄', '#EDEDED']]),
+      ['🐑', '#F4F1E8'], ['🐐', '#D8D2C4'], ['🦙', '#EBC79C'], ['🐴', '#C98F5E'], ['🐄', '#EDEDED']]),
   mk([['🐛', '#F3EC5E'], ['🐸', '#7ED957'], ['🦜', '#FF6B6B'], ['🐒', '#C9935F'], ['🐼', '#F2F7F7'],     // Orman
       ['🐯', '#FFB347'], ['🦓', '#E6E6E6'], ['🦒', '#F7D07A'], ['🦏', '#B9C2C9'], ['🐘', '#A9B7C6']]),
   mk([['🐟', '#7CC6FF'], ['🐠', '#FFA04D'], ['🦀', '#FF8A7A'], ['🐢', '#8EDB8E'], ['🐙', '#C584EE'],     // Okyanus
       ['🐬', '#8FD3FF'], ['🦭', '#C9D6DF'], ['🦈', '#A7BCCB'], ['🐋', '#6FA8DC'], ['🐳', '#7CCBFF']]),
   mk([['🐧', '#6F86BD'], ['🦊', '#F08A4B'], ['🦉', '#D9AE6B'], ['🐺', '#9DB0CE'], ['🦌', '#C07A50'],     // Kutup gecesi
-      ['🐻', '#F0F5FA'], ['🐗', '#A07E70'], ['🐆', '#DCE1EA'], ['🦬', '#9A6A4C'], ['🦣', '#BC7048']]),
+      ['🐻', '#F0F5FA'], ['🐏', '#C2A78E'], ['🐆', '#DCE1EA'], ['🦬', '#9A6A4C'], ['🦣', '#BC7048']]),
 ];
 
 // Her dünyanın güçlü hayvanı (numaralar: powers.js)

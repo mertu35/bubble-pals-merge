@@ -120,12 +120,14 @@ export const ART = {
     eyes(g, 0.38, -0.1);
     both((s) => oval(g, s * 0.09, 0.3, 0.045, 0.055, INK)); smile(g, 0.38, 0.16);
   },
-  '🐷': (g) => {                                  // domuz: burun
-    both((s) => poly(g, [[s * 0.86, -0.4], [s * 0.86, -1.04], [s * 0.3, -0.84]], '#FF94B0', '#D9607F'));
-    head(g, '#FFB0C6', '#D9607F');
-    eyes(g, 0.42, -0.16);
-    oval(g, 0, 0.2, 0.34, 0.24, '#FF8BAA', 0, '#D9607F', 0.05);
-    both((s) => oval(g, s * 0.12, 0.2, 0.055, 0.09, '#A83F5C')); smile(g, 0.46, 0.18);
+  '🦙': (g) => {                                  // lama: uzun kulaklar, kabarık perçem
+    both((s) => { oval(g, s * 0.5, -1.0, 0.15, 0.36, '#E2B98C', s * 0.22, '#96683F'); oval(g, s * 0.5, -0.96, 0.07, 0.22, '#F6D3C2', s * 0.22); });
+    for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; oval(g, Math.cos(a) * 0.84, Math.sin(a) * 0.84, 0.2, 0.2, '#EBC79C', 0, '#B98A5C', 0.05); }
+    oval(g, 0, 0, 0.88, 0.88, '#EBC79C');
+    oval(g, 0, 0.14, 0.62, 0.64, '#FFF3E0');
+    for (const [x, y, r] of [[-0.3, -0.62, 0.23], [0.3, -0.62, 0.23], [0, -0.72, 0.28], [-0.14, -0.48, 0.19], [0.16, -0.48, 0.19]]) oval(g, x, y, r, r * 0.9, '#D9A871');
+    eyes(g, 0.34, 0.02, 0.135);
+    oval(g, 0, 0.42, 0.3, 0.24, '#F3D9BD'); oval(g, 0, 0.32, 0.1, 0.065, '#7A5138'); mouthW(g, 0.42, 0.1);
   },
   '🐴': (g) => {                                  // at: yele ve uzun burun
     both((s) => { oval(g, s * 0.56, -0.88, 0.17, 0.34, '#C98F5E', s * 0.3, '#80522F'); oval(g, s * 0.56, -0.85, 0.08, 0.2, '#F2C6A0', s * 0.3); });
@@ -386,13 +388,20 @@ export const ART = {
     oval(g, 0, 0.36, 0.42, 0.34, '#FFFFFF', 0, '#CBD6E3', 0.04);
     eyes(g, 0.38, -0.1, 0.13); oval(g, 0, 0.2, 0.17, 0.12, '#2B3244'); mouthW(g, 0.38, 0.13);
   },
-  '🐗': (g) => {                                  // yaban domuzu: dişler, sert yele
-    both((s) => poly(g, [[s * 0.92, -0.36], [s * 0.94, -0.98], [s * 0.42, -0.8]], '#6B5148', '#3B2A25'));
-    for (const x of [-0.3, -0.1, 0.1, 0.3]) poly(g, [[x - 0.13, -0.82], [x + 0.13, -0.82], [x * 1.2, -1.2]], '#3B2A25');
-    head(g, '#85675B', '#3B2A25');
-    both((s) => poly(g, [[s * 0.34, 0.52], [s * 0.5, 0.46], [s * 0.56, 0.1]], '#FFF7E4', '#A8987A'));
-    oval(g, 0, 0.32, 0.38, 0.26, '#C79A8B', 0, '#3B2A25', 0.05); both((s) => oval(g, s * 0.14, 0.32, 0.06, 0.1, '#3B2A25'));
-    eyes(g, 0.42, -0.14, 0.135);
+  '🐏': (g) => {                                  // dağ koçu: kıvrık boynuzlar
+    both((s) => oval(g, s * 0.7, 0.42, 0.24, 0.12, '#A88B72', s * 0.5, '#5F4938'));
+    head(g, '#B89A80', '#5F4938');
+    inHead(g, () => { oval(g, 0, 0.62, 0.52, 0.56, '#F3E8DA'); oval(g, 0, 0, 0.17, 0.7, '#F3E8DA'); });
+    both((s) => {                                 // boynuz: kalın sarmal, üstünde boğumlar
+      const at = (t) => { const a = -2.0 + t * 5.2, r = 0.44 - t * 0.27; return [s * (0.72 + Math.cos(a) * r), -0.34 + Math.sin(a) * r]; };
+      for (const [c, w] of [['#6E5636', 0.34], ['#DDBF8C', 0.25]]) {
+        g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath();
+        for (let i = 0; i <= 24; i++) g.lineTo(...at(i / 24)); g.stroke();
+      }
+      for (let i = 1; i < 6; i++) { const [x, y] = at(i / 9), cx = s * 0.72, d = Math.hypot(x - cx, y + 0.34), ux = (x - cx) / d, uy = (y + 0.34) / d; line(g, x - ux * 0.1, y - uy * 0.1, x + ux * 0.1, y + uy * 0.1, '#A98755', 0.045); }
+    });
+    eyes(g, 0.31, 0.06, 0.13);
+    poly(g, [[-0.11, 0.4], [0.11, 0.4], [0, 0.51]], '#5F4938', '#5F4938'); mouthW(g, 0.58, 0.11);
   },
   '🐆': (g) => {                                  // kar parsı: halka benekler
     both((s) => { oval(g, s * 0.68, -0.76, 0.29, 0.29, '#C9CFDA', 0, '#5E6678'); oval(g, s * 0.68, -0.74, 0.15, 0.15, '#4A5163'); });

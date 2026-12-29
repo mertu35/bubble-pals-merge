@@ -121,12 +121,9 @@ const SND = {
   // keçi: meeh (daha ince, hızlı titreşim)
   '🐐': (m) => voice({ type: 'sawtooth', f: [[0, 480], [0.3, 540], [1, 420]], dur: 0.55, vol: 0.16, atk: 0.04, hold: 0.5,
     filt: { type: 'bandpass', Q: 3, f: [[0, 1300], [1, 1500]] }, trem: [16, 0.7] }, 0, m),
-  // domuz: oink oink
-  '🐷': (m) => { for (const d of [0, 0.22]) {
-    voice({ type: 'sawtooth', f: [[0, 220], [0.5, 260], [1, 160]], dur: 0.16, vol: 0.22, atk: 0.01, hold: 0.4,
-      filt: { type: 'bandpass', Q: 4, f: [[0, 700], [1, 500]] }, trem: [40, 0.6] }, d, m);
-    noise({ filt: 'bandpass', f: 600, Q: 2, dur: 0.12, vol: 0.06 }, d, m);
-  } },
+  // lama: yumuşak, inişli "hımmm"
+  '🦙': (m) => voice({ type: 'triangle', f: [[0, 340], [0.35, 460], [1, 290]], dur: 0.7, vol: 0.24, atk: 0.08, hold: 0.6,
+    filt: { type: 'lowpass', Q: 2, f: [[0, 900], [0.4, 1300], [1, 700]] }, vib: [7, 14] }, 0, m),
   // at: kişneme
   '🐴': (m) => voice({ type: 'sawtooth', f: [[0, 900], [0.2, 1200], [1, 380]], dur: 0.9, vol: 0.15, atk: 0.03, hold: 0.4,
     filt: { type: 'bandpass', Q: 3, f: [[0, 1800], [1, 900]] }, vib: [12, 70] }, 0, m),
@@ -193,8 +190,8 @@ const SND = {
   '🦌': (m) => voice({ type: 'sawtooth', f: [[0, 240], [0.4, 330], [1, 210]], dur: 0.55, vol: 0.18, atk: 0.06, filt: { type: 'bandpass', Q: 2, f: [[0, 600], [0.4, 1000], [1, 500]] } }, 0, m),
   // kutup ayısı: kalın homurtu
   '🐻': (m) => voice({ type: 'sawtooth', f: [[0, 110], [0.4, 150], [1, 90]], dur: 0.7, vol: 0.26, atk: 0.08, filt: { type: 'lowpass', Q: 2, f: [[0, 500], [0.4, 800], [1, 350]] }, trem: [24, 0.4] }, 0, m),
-  // yaban domuzu: "hırk hırk"
-  '🐗': (m) => { for (const d of [0, 0.2]) voice({ type: 'sawtooth', f: [[0, 130], [1, 100]], dur: 0.15, vol: 0.24, filt: { type: 'bandpass', Q: 2, f: [[0, 500], [1, 900]] }, trem: [40, 0.5] }, d, m); },
+  // dağ koçu: kalın "mee"
+  '🐏': (m) => voice({ type: 'sawtooth', f: [[0, 210], [0.25, 235], [1, 180]], dur: 0.7, vol: 0.22, atk: 0.05, hold: 0.6, filt: { type: 'bandpass', Q: 2, f: [[0, 700], [1, 900]] }, trem: [10, 0.55] }, 0, m),
   // kar parsı: mırıltılı kükreme
   '🐆': (m) => voice({ type: 'sawtooth', f: [[0, 190], [0.3, 260], [1, 140]], dur: 0.65, vol: 0.22, atk: 0.06, filt: { type: 'bandpass', Q: 2, f: [[0, 600], [0.3, 1200], [1, 500]] }, trem: [30, 0.35] }, 0, m),
   // bizon: derin böğürtü

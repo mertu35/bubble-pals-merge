@@ -1,7 +1,7 @@
 // Girdi: dokunma/fare (tek parmak kuralı), harita kaydırma, klavye
 
-import { W, H } from './config.js';
 import { S } from './state.js';
+import { V } from './view.js';
 import { cv } from './render.js';
 import { drag, clampScroll, mapNodeAt, MENU_NODE } from './map.js';
 import { STAGES } from './data.js';
@@ -12,7 +12,7 @@ import { unlockAudio, sfx } from './audio.js';
 
 function toLocal(e) {
   const r = cv.getBoundingClientRect();
-  return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+  return { x: V.fl + (e.clientX - r.left) / r.width * (V.fr - V.fl), y: V.t + (e.clientY - r.top) / r.height * (V.b - V.t) };
 }
 function hitButton(p) {
   for (const b of buttons()) if (b.w ? Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.y - b.y) < b.h / 2 + 6 : b.act && Math.hypot(p.x - b.x, p.y - b.y) < b.r + 12) return b;

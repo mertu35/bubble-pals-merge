@@ -3,6 +3,7 @@
 
 import { W, H } from './config.js';
 import { S } from './state.js';
+import { V } from './view.js';
 import { sfx, unlockAudio } from './audio.js';
 
 const DURATION = 3.1, T_LINE = 0.15, T_OPEN = 0.5, T_GAME = 0.72, T_STUDIO = 0.86;
@@ -39,9 +40,9 @@ export const introFading = () => t > T_OUT;
 export function renderIntro(ctx) {
   ctx.save();
   ctx.globalAlpha = 1 - at(T_OUT, DURATION - T_OUT);
-  const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, H * 0.7);
+  const g = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(V.b - V.t, V.r - V.l) * 0.65);
   g.addColorStop(0, '#1B8A90'); g.addColorStop(1, '#07474F');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = g; ctx.fillRect(V.l, V.t, V.r - V.l, V.b - V.t);
   ctx.globalAlpha *= at(0, 0.25);
   const u = Math.min(H / DH, W / 1130) * lerp(0.975, 1.015, t / DURATION);   // logo çok yavaş yaklaşır
   ctx.translate(W / 2 - DW * u / 2, H / 2 - DH * u / 2); ctx.scale(u, u);

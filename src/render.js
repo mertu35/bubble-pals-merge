@@ -3,6 +3,7 @@
 import { W, H, HOVER_Y, STAR_AT, starX, EMOJI_FONT, FENCE_R } from './config.js';
 import { CHAINS, STAGES, WORLDS, pegAt, POWERS } from './data.js';
 import { S, useWorld } from './state.js';
+import { V, measureView } from './view.js';
 import { PULL_R } from './powers.js';
 import { ART, PAD, drawArt, drawIcon } from './art.js';
 import { sceneImage } from './scenery.js';
@@ -17,18 +18,22 @@ export const ctx = cv.getContext('2d');
 const bgCv = document.createElement('canvas'), bgCtx = bgCv.getContext('2d');
 cv.before(bgCv);
 let bgWorld = -1;
-let scale = 1;
 let px = 1;                                       // bir oyun biriminin ekrandaki piksel karşılığı
+let column = false;                               // yavaş cihaz: hareketli katman sadece orta sütun, yanlar sabit manzara
+let maxPixels = 3.2e6;                            // tuvalin en çok piksel sayısı; yavaş cihazda kısılır
 function resize() {
-  scale = Math.min(innerWidth / W, innerHeight / H) || 1;
-  const DPR = Math.min(window.devicePixelRatio || 1, 3 / scale);   // en çok 1200x1980 piksel: 4K ekranda da akıcı
+  const { clientWidth: iw, clientHeight: ih } = document.documentElement;   // innerWidth telefon dönünce eski tuvalin genişliğinde kalabiliyor
+  measureView(iw, ih, column);
+  const scale = V.scale, area = iw * ih;
+  const DPR = Math.min(window.devicePixelRatio || 1, 3 / scale, Math.sqrt(maxPixels / area) || 1);   // 4K ekranda da akıcı
   if (px !== scale * DPR) { px = scale * DPR; SPRITES.clear(); spritePx = 0; }
   for (const c of [bgCv, cv]) {
-    c.style.width = W * scale + 'px'; c.style.height = H * scale + 'px';
-    c.width = Math.round(W * scale * DPR); c.height = Math.round(H * scale * DPR);
+    const l = c === cv ? V.fl : V.l, w = (W - 2 * l) * scale;
+    c.style.cssText = `position:absolute;left:${(l - V.l) * scale}px;top:0;transform:none;width:${w}px;height:${ih}px`;
+    c.width = Math.round(w * DPR); c.height = Math.round(ih * DPR);
   }
   bgWorld = -1;
-  ctx.setTransform(scale * DPR, 0, 0, scale * DPR, 0, 0);
+  ctx.setTransform(px, 0, 0, px, -V.fl * px, -V.t * px);
 }
 
 // size: resmin piksel kenarı. Ekrandaki boyuna yakın üretilir; her karede dev resim küçültmek oyunu kasar.
@@ -69,6 +74,24 @@ function sprite(L, r, mood = 'open') {
 }
 addEventListener('resize', resize);
 resize();
+
+// Yavaş cihazda çözünürlüğü kademe kademe kısar (en çok iki kez). Kısmak hızlandırmadıysa (ör. ekran zaten 30 Hz) geri alır.
+const tune = { n: 0, sum: 0, warm: 40, cuts: 0, before: 0, done: false };
+export function tuneQuality(dt) {
+  if (tune.done || dt > 0.15) return;               // uzun ara: sekme uyumuştur, sayma
+  if (tune.warm > 0) { tune.warm--; return; }
+  tune.sum += dt;
+  if (++tune.n < 60) return;
+  const avg = tune.sum / tune.n; tune.n = tune.sum = 0;
+  if (tune.before && avg > tune.before * 0.88) { maxPixels = tune.old; tune.done = true; resize(); return; }   // sütun kalır, çözünürlük geri gelir
+  tune.before = 0;
+  if (avg < 0.0205) return;
+  if (!column && V.l < -30) { column = true; tune.warm = 20; resize(); return; }   // geniş pencere: önce yanları sabitle
+  if (cv.width * cv.height < 7e5) return;
+  if (tune.cuts++ >= 2) { tune.done = true; return; }
+  tune.before = avg; tune.old = maxPixels; tune.warm = 20;
+  maxPixels = Math.min(maxPixels, (V.r - V.l) * (V.b - V.t) * px * px) * 0.5; resize();
+}
 // ara sıra göz kırpma; ph: her hayvan farklı anda kırpsın
 const blinkMood = (ph) => ((S.time + ph) % 3.4 < 0.14 ? 'blink' : 'open');
 // sq: ezilme (+ yassı, - uzun); alt kenar yerinde kalır
@@ -147,27 +170,28 @@ export function iconLock(x, y, s) {
 export function background(wi = 0) {
   const wd = WORLDS[wi];
   if (bgWorld !== wi) { bgWorld = wi; bgCtx.drawImage(sceneImage(wi, px), 0, 0); }
+  const vw = V.r - V.l, vh = V.b - V.t, dense = Math.min(3, vw * vh / (W * H));   // geniş ekranda daha çok kar/baloncuk
   if (wd.bubbles) {                                    // su altı: yükselen baloncuklar
     ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2;
-    for (let i = 0; i < 12; i++) {
-      const y = H - ((S.time * (18 + i % 4 * 7) + i * 97) % (H + 40)), x = (i * 83 + 25) % W + Math.sin(S.time + i) * 8;
+    for (let i = 0; i < 12 * dense; i++) {
+      const y = V.b - ((S.time * (18 + i % 4 * 7) + i * 97) % (vh + 40)), x = V.l + (i * 83 + 25) % vw + Math.sin(S.time + i) * 8;
       ctx.beginPath(); ctx.arc(x, y, 4 + i % 3 * 3, 0, 7); ctx.stroke();
     }
     return;
   }
   if (wd.snow) {                                       // ağır ağır yağan kar
     ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    for (let i = 0; i < 26; i++) {
-      const y = (S.time * (16 + i % 5 * 6) + i * 53) % (H + 10), x = (i * 67 + 13) % W + Math.sin(S.time * 0.7 + i) * 12;
+    for (let i = 0; i < 26 * dense; i++) {
+      const y = V.t + (S.time * (16 + i % 5 * 6) + i * 53) % (vh + 10), x = V.l + (i * 67 + 13) % vw + Math.sin(S.time * 0.7 + i) * 12;
       ctx.beginPath(); ctx.arc(x, y, 1.4 + i % 3 * 0.8, 0, 7); ctx.fill();
     }
     return;
   }
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
   for (const [cx, cy, s] of [[70, 70, 1], [320, 95, 0.8], [200, 50, 0.6]]) {
-    const x = (cx + S.time * 6 * s) % (W + 80) - 40;
+    const x = V.l + (cx - V.l + S.time * 6 * s) % (vw + 80) - 40, y = cy + V.hud;
     ctx.beginPath();
-    ctx.arc(x, cy, 16 * s, 0, 7); ctx.arc(x + 18 * s, cy - 8 * s, 20 * s, 0, 7); ctx.arc(x + 38 * s, cy, 15 * s, 0, 7);
+    ctx.arc(x, y, 16 * s, 0, 7); ctx.arc(x + 18 * s, y - 8 * s, 20 * s, 0, 7); ctx.arc(x + 38 * s, y, 15 * s, 0, 7);
     ctx.fill();
   }
 }
@@ -423,6 +447,7 @@ function renderPlay() {
   drawPowers();
   if (S.state === 'play' && S.hint) drawHint(S.hint);
 
+  ctx.save(); ctx.translate(0, V.hud);                 // üst panel ekranın tepesine yaslanır
   if (!S.stage.endless) drawTimeBar();
 
   // ev butonu
@@ -433,11 +458,12 @@ function renderPlay() {
   // sıradaki (sağ üst)
   roundRect(W - 66, 33, 52, 46, 23); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
   drawAnimal(S.next, W - 40, 56, 18);
+  ctx.restore();
 
   // dönüşüm şeridi (alt)
   const cnt = S.LEVELS.length, st = (W - 20) / cnt;
   for (let i = 0; i < cnt; i++) {
-    const x = 10 + st * i + st / 2, y = 630;
+    const x = 10 + st * i + st / 2, y = 630 + V.foot;
     drawAnimal(i, x, y, st / 2 - 2, i <= S.save.seen[S.curW] ? 1 : 0.22);
     if (i === POWERS[S.curW].L) drawStar(x + st / 2 - 6, y - st / 2 + 4, 8, true);   // güçlü hayvan
     if (S.stage.goals.some((g) => g.L === i)) { ctx.beginPath(); ctx.arc(x, y, st / 2, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = '#FF6B6B'; ctx.stroke(); }
@@ -455,7 +481,7 @@ function renderPlay() {
 
 function renderOverlay() {
   const a = Math.min(1, S.overT / 0.4);
-  ctx.fillStyle = `rgba(40,40,80,${0.45 * a})`; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = `rgba(40,40,80,${0.45 * a})`; ctx.fillRect(V.l, V.t, V.r - V.l, V.b - V.t);
   if (S.state === 'win') {                             // arkada dönen ışık huzmeleri
     ctx.save(); ctx.translate(W / 2, 295); ctx.rotate(S.time * 0.35); ctx.fillStyle = `rgba(255,226,120,${0.3 * a})`;
     for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-48, -420); ctx.lineTo(48, -420); ctx.closePath(); ctx.fill(); }
@@ -528,7 +554,7 @@ function renderEnd() {                             // oyun sonu: başka bölüm 
   renderButtons();
 }
 export function render() {
-  ctx.clearRect(0, 0, W, H);
+  ctx.clearRect(V.l, V.t, V.r - V.l, V.b - V.t);
   if (S.state === 'intro') { if (introFading()) renderMenu(); renderIntro(ctx); return; }   // sonunda menüye söner
   if (S.state === 'menu') renderMenu();
   else if (S.state === 'map') renderMap();

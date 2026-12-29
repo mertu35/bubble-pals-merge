@@ -7,7 +7,7 @@ import { unlockAudio, animalSound, setPaused, setAudioOn } from './audio.js';
 import { loadSave, writeSave, unlockedUpTo } from './save.js';
 import { startStage, startEndless, toMap, toMenu, toEnd, drop, update, win as forceWin } from './game.js';
 import { updateMusic } from './music.js';
-import { render } from './render.js';
+import { render, tuneQuality } from './render.js';
 import { pathX, nodeY, focusScroll } from './map.js';
 import { initInput } from './input.js';
 
@@ -60,7 +60,8 @@ if (!YT) window.__game = {
 // ---------- Döngü ----------
 let firstFrame = true, readySent = false;
 function frame(t) {
-  const dt = Math.min(0.033, (t - last) / 1000); last = t;
+  const raw = (t - last) / 1000, dt = Math.min(0.033, raw); last = t;
+  tuneQuality(raw);
   if (!S.paused) { update(dt); updateMusic(); }
   render();
   if (firstFrame) { firstFrame = false; if (YT) YT.game.firstFrameReady(); }
