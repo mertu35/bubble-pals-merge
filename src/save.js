@@ -1,7 +1,7 @@
 // Kayıt: YouTube'da bulut kaydı, dışarıda localStorage
 
 import { S } from './state.js';
-import { STAGES, CHAINS, ENDLESS_AT } from './data.js';
+import { STAGES, CHAINS } from './data.js';
 import { YT } from './sdk.js';
 
 const KEY = 'hb_save2';
@@ -16,6 +16,7 @@ function merge(s) {
     const seen = Array.isArray(d.seen) ? d.seen : d.seen ? [d.seen] : [];   // sayı: eski kayıt biçimi
     S.save.seen = CHAINS.map((_, k) => Math.max(1, S.save.seen[k], seen[k] | 0));
     S.save.best = Math.max(S.save.best, Math.floor(+d.best) || 0);   // sonsuz mod rekoru
+    for (const k of Object.keys(S.save.opt)) if (typeof (d.opt || {})[k] === 'boolean') S.save.opt[k] = d.opt[k];
   } catch (e) {}
 }
 const load = () => loading || (loading = YT.game.loadData()
@@ -36,6 +37,5 @@ export async function loadSave() {
 
 // Açık olan son bölüm: yıldız alınmamış ilk bölüm
 export const unlockedUpTo = () => { let i = 0; while (i < STAGES.length - 1 && S.save.stars[i] > 0) i++; return i; };
-export const endlessOpen = () => S.save.stars[ENDLESS_AT - 1] > 0;
 export const totalStars = () => S.save.stars.reduce((a, b) => a + b, 0);
 export const allDone = () => S.save.stars.every((n) => n > 0);

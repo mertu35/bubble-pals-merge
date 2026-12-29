@@ -8,6 +8,8 @@ import { ART, PAD, drawArt, drawIcon } from './art.js';
 import { sceneImage } from './scenery.js';
 import { buttons, clampX } from './game.js';
 import { renderMap } from './map.js';
+import { renderMenu } from './menu.js';
+import { renderIntro, introFading } from './intro.js';
 
 export const cv = document.getElementById('c');
 export const ctx = cv.getContext('2d');
@@ -126,7 +128,7 @@ function iconRetry(x, y, s) {
   ctx.moveTo(ax + s * 0.25, ay - s * 0.05); ctx.lineTo(ax - s * 0.12, ay - s * 0.28); ctx.lineTo(ax - s * 0.05, ay + s * 0.2);
   ctx.closePath(); ctx.fill(); ctx.lineCap = 'butt';
 }
-function iconHome(x, y, s) {
+export function iconHome(x, y, s) {
   ctx.fillStyle = '#FFF'; ctx.beginPath();
   ctx.moveTo(x, y - s * 0.5); ctx.lineTo(x + s * 0.5, y - s * 0.02); ctx.lineTo(x + s * 0.34, y - s * 0.02);
   ctx.lineTo(x + s * 0.34, y + s * 0.45); ctx.lineTo(x - s * 0.34, y + s * 0.45); ctx.lineTo(x - s * 0.34, y - s * 0.02);
@@ -142,7 +144,7 @@ export function iconLock(x, y, s) {
   ctx.beginPath(); ctx.arc(x, y - s * 0.1, s * 0.26, Math.PI, 0); ctx.stroke();
   ctx.fillStyle = '#8A8FA8'; roundRect(x - s * 0.38, y - s * 0.1, s * 0.76, s * 0.55, s * 0.1); ctx.fill();
 }
-function background(wi = 0) {
+export function background(wi = 0) {
   const wd = WORLDS[wi];
   if (bgWorld !== wi) { bgWorld = wi; bgCtx.drawImage(sceneImage(wi, px), 0, 0); }
   if (wd.bubbles) {                                    // su altı: yükselen baloncuklar
@@ -413,6 +415,11 @@ function renderPlay() {
   const cages = S.cages.filter((c) => !c.done);
   cages.forEach(drawPegTrack); cages.forEach(drawCage);
   for (const b of S.bodies) drawAnimalRot(b.L, b.x, b.y, b.r, b.a, b.sq, b.grow !== undefined && b.age < 1.4 ? 'happy' : blinkMood(b.ph));
+  for (const q of S.rings) {                          // birleşme halkası
+    const k = q.t / 0.35;
+    ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (1 + k * 0.7), 0, 7);
+    ctx.lineWidth = 7 * (1 - k); ctx.strokeStyle = `rgba(255,255,255,${0.85 * (1 - k)})`; ctx.stroke();
+  }
   drawPowers();
   if (S.state === 'play' && S.hint) drawHint(S.hint);
 
@@ -520,17 +527,17 @@ function renderEnd() {                             // oyun sonu: başka bölüm 
   const st = S.save.stars; ctx.fillText(`${st.reduce((a, b) => a + b, 0)}/${st.length * 3}`, W / 2 - 20, 433);
   renderButtons();
 }
-function renderLoading() {
-  background(0);
-  for (let i = 0; i < 3; i++) drawAnimal(i, W / 2 - 80 + i * 80, 330 - Math.max(0, Math.sin(S.time * 5 - i * 0.8)) * 34, 30);
-}
 export function render() {
   ctx.clearRect(0, 0, W, H);
-  if (!S.ready) { renderLoading(); return; }
-  if (S.state === 'map') renderMap();
+  if (S.state === 'intro') { if (introFading()) renderMenu(); renderIntro(ctx); return; }   // sonunda menüye söner
+  if (S.state === 'menu') renderMenu();
+  else if (S.state === 'map') renderMap();
   else if (S.state === 'end') renderEnd();
   else {
+    ctx.save();                                       // büyük birleşmede kap hafifçe sarsılır
+    if (S.shake) ctx.translate(Math.sin(S.time * 71) * S.shake, Math.cos(S.time * 89) * S.shake);
     renderPlay();
+    ctx.restore();
     if (S.state === 'win' || S.state === 'fail') { renderOverlay(); renderButtons(); }
   }
   for (const p of S.particles) {

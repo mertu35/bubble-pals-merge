@@ -3,10 +3,11 @@
 import { W, H } from './config.js';
 import { S } from './state.js';
 import { cv } from './render.js';
-import { drag, clampScroll, mapNodeAt, ENDLESS_NODE } from './map.js';
+import { drag, clampScroll, mapNodeAt, MENU_NODE } from './map.js';
 import { STAGES } from './data.js';
 import { unlockedUpTo } from './save.js';
-import { buttons, startStage, startEndless, toMap, toEnd, drop, clampX } from './game.js';
+import { buttons, startStage, toMap, toMenu, toEnd, drop, clampX } from './game.js';
+import { skipIntro } from './intro.js';
 import { unlockAudio, sfx } from './audio.js';
 
 function toLocal(e) {
@@ -14,7 +15,7 @@ function toLocal(e) {
   return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
 }
 function hitButton(p) {
-  for (const b of buttons()) if (b.act && Math.hypot(p.x - b.x, p.y - b.y) < b.r + 12) return b;
+  for (const b of buttons()) if (b.w ? Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.y - b.y) < b.h / 2 + 6 : b.act && Math.hypot(p.x - b.x, p.y - b.y) < b.r + 12) return b;
   return null;
 }
 // Tek parmak kuralı: ilk dokunan parmak bitene kadar diğer parmaklar yok sayılır
@@ -27,6 +28,12 @@ cv.addEventListener('pointerdown', (e) => {
   if (activeId !== null && activeId !== e.pointerId) return;
   activeId = e.pointerId;
   const p = toLocal(e);
+  if (S.state === 'intro') { skipIntro(); return; }
+  if (S.state === 'menu') {                    // kart parmak kalkınca açılır, düğme hemen çalışır
+    const b = hitButton(p);
+    if (b && b.w) S.menuPress = S.menuSel = b.sel; else if (b) { b.act(); sfx.tap(); }
+    return;
+  }
   if (S.state === 'map') {                     // harita: sürükle = kaydır, dokun = bölüm seç
     Object.assign(drag, { on: true, y0: p.y, s0: S.mapScroll, moved: false, node: mapNodeAt(p), ly: p.y, lt: performance.now() });
     S.mapGoal = null; S.mapVel = 0;
@@ -60,12 +67,17 @@ cv.addEventListener('pointermove', (e) => {
 cv.addEventListener('pointerup', (e) => {
   if (activeId !== null && activeId !== e.pointerId) return;
   activeId = null;
+  if (S.state === 'menu') {
+    const b = hitButton(toLocal(e)), press = S.menuPress; S.menuPress = -1;
+    if (b && b.w && b.sel === press) { sfx.tap(); b.act(); }
+    return;
+  }
   if (S.state === 'map' && drag.on) {
     drag.on = false;
     if (!drag.moved) {
       S.mapVel = 0;
       const i = drag.node; drag.node = -1;       // parmağın ilk bastığı bölüm
-      if (i === ENDLESS_NODE) { sfx.tap(); startEndless(); }
+      if (i === MENU_NODE) { sfx.tap(); toMenu(); }
       else if (i >= 0) { sfx.tap(); if (i < STAGES.length) startStage(i); else toEnd(); }
     } else if (performance.now() - drag.lt > 80) S.mapVel = 0;   // durup bıraktıysa fırlatma yok
     return;
@@ -73,7 +85,7 @@ cv.addEventListener('pointerup', (e) => {
   if (S.pressing) { S.aimX = toLocal(e).x; drop(); }
   S.pressing = false;
 });
-cv.addEventListener('pointercancel', () => { S.pressing = false; drag.on = false; drag.node = -1; activeId = null; });
+cv.addEventListener('pointercancel', () => { S.pressing = false; drag.on = false; drag.node = -1; activeId = null; S.menuPress = -1; });
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('wheel', (e) => {
   if (S.state !== 'map') return;
@@ -85,6 +97,9 @@ addEventListener('keydown', (e) => {
   if (e.key === ' ' || e.key.startsWith('Arrow')) e.preventDefault();   // oyunu saran sayfa (itch.io) kaymasın
   if (S.halted || !S.ready) return;
   const ok = e.key === 'Enter' || e.key === ' ';
+  if (S.state === 'intro') { skipIntro(); return; }
+  if (S.state === 'menu' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { S.menuSel = e.key === 'ArrowUp' ? 0 : 1; return; }
+  if (e.key === 'Escape' && (S.state === 'map' || S.state === 'menu')) { if (S.state === 'map') { sfx.tap(); toMenu(); } return; }
   if (S.state === 'map') {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { S.mapGoal = null; S.mapScroll = clampScroll(S.mapScroll + (e.key === 'ArrowUp' ? 60 : -60)); }
     if (ok && !e.repeat) { unlockAudio(); sfx.tap(); startStage(unlockedUpTo()); }

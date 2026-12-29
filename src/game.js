@@ -5,9 +5,11 @@ import { STAGES, ENDLESS, worldOf, pegAt } from './data.js';
 import { S, useWorld } from './state.js';
 import { step } from './physics.js';
 import { bornPower, updatePowers } from './powers.js';
-import { sfx, animalSound } from './audio.js';
+import { sfx, animalSound, haptic } from './audio.js';
 import { writeSave, totalStars, allDone, unlockedUpTo } from './save.js';
 import { focusScroll, updateMap, pathX, nodeY, WALK_WAIT, WALK_TIME } from './map.js';
+import { menuButtons } from './menu.js';
+import { updateIntro } from './intro.js';
 import { YT } from './sdk.js';
 
 function randLevel() {
@@ -38,7 +40,7 @@ export function startStage(i, stage = STAGES[i], world = worldOf(i)) {
   if (k !== 1) S.LEVELS = S.LEVELS.map((l) => ({ ...l, r: l.r * k }));
   const w = S.stage.w || FULL_W;
   S.BOX = { l: W / 2 - w / 2, r: W / 2 + w / 2, t: 160, b: 600 };
-  S.particles = []; S.powers = [];
+  S.particles = []; S.powers = []; S.rings = []; S.shake = 0;
   // köşelerde hazır bekleyen hayvanlar: [x, seviye]
   S.bodies = (S.stage.start || []).map(([x, L]) => ({ x, y: S.BOX.b - S.LEVELS[L].r, vx: 0, vy: 0, a: 0, w: 0, L, r: S.LEVELS[L].r, age: 0, dead: false, sq: 0, sv: 0, ph: Math.random() * 3.4 }));
   S.prog = S.stage.goals.map(() => 0); S.heard = new Set(S.stage.items.map((g) => g.L));
@@ -53,13 +55,17 @@ export function startStage(i, stage = STAGES[i], world = worldOf(i)) {
   S.state = 'play';
 }
 export function toMap() {
-  const endless = S.stage.endless && S.state !== 'map';
-  if (endless && S.record) writeSave();
+  if (S.stage.endless && S.state !== 'menu') { toMenu(); return; }   // sonsuz moddan çıkan menüye döner
   S.state = 'map'; S.overT = 0; S.particles = []; S.floats = []; S.mapVel = 0;
-  if (!endless) S.mapScroll = focusScroll(S.stageIdx);
+  S.mapScroll = focusScroll(S.stageIdx);
   S.mapGoal = null;      // az önce oynanan bölümün yanında aç
   if (S.opened >= 0) { S.walk = { from: S.opened, t: 0 }; S.mapGoal = focusScroll(S.opened + 1); }
   S.opened = -1;
+}
+
+export function toMenu() {
+  if (S.stage.endless && S.record) writeSave();
+  S.state = 'menu'; S.menuPress = -1; S.particles = []; S.floats = []; S.walk = null;
 }
 
 // Son bölüm de geçildi: oyunun bittiğini açıkça söyleyen kutlama ekranı
@@ -151,6 +157,10 @@ function perfect(x, y) {
 function born(x, y, L) {
   if (L > S.save.seen[S.curW]) S.save.seen[S.curW] = L;
   burst(x, y, S.LEVELS[L].c, 10 + L * 2, 160 + L * 15);
+  S.rings.push({ x, y, r: S.LEVELS[L].r, t: 0 });
+  S.shake = Math.max(S.shake, Math.min(6, (L - 2) * 1.2));                 // büyük hayvan yeri sarsar
+  for (const b of S.bodies) if (Math.hypot(b.x - x, b.y - y) < S.LEVELS[L].r + b.r + 45) b.sv -= 2.2;   // komşular irkilir
+  haptic(L < 3 ? 8 : 10 + L * 4);
   const gi = S.stage.goals.findIndex((g, k) => g.L === L && S.prog[k] < g.n);
   if (gi >= 0) {                             // hedef hayvan: büyük ses + kutlama
     S.prog[gi]++; S.made++;
@@ -205,9 +215,10 @@ export function win() {
   if (S.wonStars > S.save.stars[S.stageIdx]) S.save.stars[S.stageIdx] = S.wonStars;
   writeSave();
   if (YT) { YT.engagement.sendScore({ value: totalStars() }).catch(() => {}); }
-  confetti();
+  confetti(); haptic([25, 50, 25, 50, 60]);
 }
 function fail(reason) {
+  haptic(90);
   S.state = 'fail'; S.overT = 0; S.failReason = reason;
   if (!S.stage.endless) S.help = Math.min(HELP_MAX, S.help + 1);
   writeSave();
@@ -219,6 +230,7 @@ export function update(dt) {
   if (S.cooldown > 0) S.cooldown -= dt;
   S.introT += dt;
 
+  if (S.state === 'intro') updateIntro(dt);
   if (S.state === 'map') updateMap(dt);
   if (S.state === 'map' && S.walk && (S.walk.t += dt) > WALK_WAIT + WALK_TIME) {   // yıldız vardı: kilit açılır
     const i = S.walk.from + 1; S.walk = null;
@@ -237,7 +249,7 @@ export function update(dt) {
     if (S.state === 'play') { updatePowers(dt, (b) => born(b.x, b.y, b.L)); checkWin(); }
     for (const b of S.bodies) {                 // düşerken aniden durduysa ezilsin
       const hit = b.vy0 - b.vy;
-      if (hit > 180) b.sv += Math.min(7, hit / 110);
+      if (hit > 180) { b.sv += Math.min(7, hit / 110); sfx.hit(b.r, hit); }
     }
     if (S.costFx && (S.costFx.t += dt) > 0.5) S.costFx = null;
     if (S.comboT > 0) S.comboT -= dt;
@@ -286,6 +298,9 @@ export function update(dt) {
 
   for (const f of S.starFx) { f.t += dt; f.vy += 900 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += dt * 6; }
   S.starFx = S.starFx.filter((f) => f.t < 1.2);
+  S.shake = S.shake < 0.2 ? 0 : S.shake * Math.pow(0.002, dt);
+  for (const r of S.rings) r.t += dt;
+  S.rings = S.rings.filter((r) => r.t < 0.35);
   for (const f of S.floats) { f.t += dt; f.y -= 45 * dt; }
   S.floats = S.floats.filter((f) => f.t < 1);
   for (const p of S.particles) { p.t += dt; p.vy += 500 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
@@ -294,7 +309,8 @@ export function update(dt) {
 
 // ---------- Butonlar (çizim ve dokunma aynı listeyi kullanır) ----------
 export function buttons() {
-  if (S.state === 'map') return [];
+  if (S.state === 'menu') return menuButtons();
+  if (S.state === 'map' || S.state === 'intro') return [];
   if (S.state === 'play') return [{ x: 30, y: 54, r: 22, act: toMap }];
   if (S.overT < 0.6) return [];
   if (S.state === 'end') return [{ x: W / 2, y: 560, r: 52, act: toMap, icon: 'play', main: true }];

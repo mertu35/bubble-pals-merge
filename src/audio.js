@@ -4,8 +4,19 @@ import { NOTES } from './config.js';
 import { S } from './state.js';
 
 let actx = null;
+const bus = { sfx: null, music: null };           // iki kanal -> sıkıştırıcı -> hoparlör
+export function initAudio(ctx) {                  // ölçüm betiği kendi bağlamını verir
+  actx = ctx;
+  const out = actx.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 6; out.connect(actx.destination);
+  for (const k of ['sfx', 'music']) { bus[k] = actx.createGain(); bus[k].connect(out); }
+  applyVolume();
+}
+export function applyVolume() {
+  if (!actx) return;
+  for (const [k, v] of [['sfx', 1], ['music', 0.55]]) bus[k].gain.setTargetAtTime(S.save.opt[k] ? v : 0, actx.currentTime, 0.03);
+}
 export function unlockAudio() {
-  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (!actx) { try { initAudio(new (window.AudioContext || window.webkitAudioContext)()); } catch (e) {} }
   if (actx && actx.state === 'suspended') syncAudio();
 }
 function tone(freq, dur, type = 'sine', vol = 0.18, slide = 0, delay = 0) {
@@ -18,7 +29,7 @@ function tone(freq, dur, type = 'sine', vol = 0.18, slide = 0, delay = 0) {
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(actx.destination);
+  o.connect(g).connect(bus.sfx);
   o.start(t); o.stop(t + dur + 0.02);
 }
 // ---- Hayvan sesleri (sentez; yayında gerçek CC0 kayıtlarla değiştirilecek) ----
@@ -51,7 +62,7 @@ function voice(o, delay = 0, gainMul = 1) {
     l.frequency.value = o.trem[0]; lg.gain.value = o.trem[1]; tg.gain.value = 1 - o.trem[1];
     l.connect(lg).connect(tg.gain); node.connect(tg); node = tg; l.start(t0); l.stop(t0 + dur + 0.05);
   }
-  node.connect(g).connect(actx.destination);
+  node.connect(g).connect(bus.sfx);
   osc.start(t0); osc.stop(t0 + dur + 0.05);
 }
 let noiseBuf = null;
@@ -66,7 +77,7 @@ function noise(o, delay = 0, gainMul = 1) {
   const vol = (o.vol || 0.15) * gainMul;
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + (o.atk || 0.01));
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
-  src.connect(bq).connect(g).connect(actx.destination); src.start(t0); src.stop(t0 + o.dur + 0.05);
+  src.connect(bq).connect(g).connect(bus[o.bus || 'sfx']); src.start(t0); src.stop(t0 + o.dur + 0.05);
 }
 const SND = {
   // civciv: cik cik
@@ -195,9 +206,49 @@ const SND = {
 const bubble = (m) => { for (const d of [0, 0.1, 0.2]) voice({ type: 'sine', f: [[0, 400 + d * 900], [1, 900 + d * 900]], dur: 0.08, vol: 0.12, hold: 0.2 }, d, m); };
 export const animalSound = (L, loud = 1) => { const lv = S.LEVELS[L]; if (lv) (SND[lv.e] || bubble)(loud); };
 
+// ---- Müzik notaları (music.js çağırır) ----
+export const musicClock = () => (actx && actx.state === 'running' && S.audioOn && !S.paused ? actx.currentTime : null);
+// tını: [dalga, üst ses oranı, üst ses gücü, vuruş (sn), kesme frekansı]
+const VOICE = { pluck: ['triangle', 2, 0.25, 0.006, 4200], wood: ['sine', 3.9, 0.3, 0.004, 5000], soft: ['sine', 2, 0.12, 0.05, 3000], bell: ['sine', 2.76, 0.3, 0.004, 7000], bass: ['triangle', 2, 0.1, 0.012, 700] };
+export function playNote(name, f, t, dur, vol) {
+  const [type, ratio, hv, atk, cut] = VOICE[name], g = actx.createGain(), lp = actx.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = cut;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + atk); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  for (const [r, v] of [[1, 1], [ratio, hv]]) {
+    const o = actx.createOscillator(), og = actx.createGain();
+    o.type = type; o.frequency.value = f * r; og.gain.setValueAtTime(v, t);
+    if (r !== 1) og.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.4);   // üst ses çabuk söner: vurma hissi
+    o.connect(og).connect(lp); o.start(t); o.stop(t + dur + 0.02);
+  }
+  lp.connect(g).connect(bus.music);
+}
+export const playShaker = (t, vol) => noise({ filt: 'highpass', f: 6500, dur: 0.05, vol, atk: 0.004, bus: 'music' }, t - actx.currentTime);
+
+// ---- Titreşim ----
+export const canVibrate = typeof navigator !== 'undefined' && !!navigator.vibrate;
+export function haptic(p) { if (canVibrate && S.save.opt.vib && !S.paused) { try { navigator.vibrate(p); } catch (e) {} } }
+
+let lastHit = 0;
 export const sfx = {
+  // 81 Game Studio açılış akoru: [başlama, frekans, sönme, güç] (Offlineokey/tools/uret_studyo_acilis.py ile aynı)
+  studio: () => {
+    if (!actx || actx.state !== 'running' || !S.audioOn || S.paused) return;   // tarayıcı sesi kilitliyken sıraya koyma, sonra çalar
+    for (const [at, f, decay, vol] of [[0, 130.81, 0.9, 0.55], [0, 196, 0.9, 0.35], [0, 329.63, 0.75, 0.38], [0.07, 392, 0.75, 0.36], [0.14, 493.88, 0.7, 0.3], [0.22, 659.25, 0.8, 0.34], [0.3, 987.77, 0.6, 0.14]])
+      for (const [r, v] of [[1, 1], [2, 0.18], [1.003, 0.5]]) {
+        const t = actx.currentTime + at, o = actx.createOscillator(), g = actx.createGain();
+        o.frequency.value = f * r; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * v * 0.22, t + 0.012); g.gain.setTargetAtTime(0, t + 0.012, r === 2 ? 0.22 : decay * 0.7);
+        o.connect(g).connect(bus.sfx); o.start(t); o.stop(t + 2.4);
+      }
+  },
+  // çarpma: ağır hayvan kalın, hızlı çarpan yüksek; üst üste binmesin diye seyreltilir
+  hit: (r, power) => {
+    if (S.time - lastHit < 0.07) return;
+    lastHit = S.time;
+    tone(230 - r * 1.3, 0.09, 'sine', Math.min(0.2, 0.05 + power * 0.00016), 0.55);
+  },
   drop: () => tone(330, 0.12, 'triangle', 0.12, 0.7),
-  merge: (L) => { tone(NOTES[L], 0.18, 'sine', 0.2); tone(NOTES[L] * 1.5, 0.22, 'sine', 0.1, 0, 0.06); },
+  merge: (L) => { tone(260 + L * 12, 0.07, 'sine', 0.16, 2.6);   // "pop"
+    tone(NOTES[L], 0.18, 'sine', 0.2); tone(NOTES[L] * 1.5, 0.22, 'sine', 0.1, 0, 0.06); },
   // kombo: sayı büyüdükçe daha uzun ve tiz bir merdiven
   combo: (n) => { for (let i = 0; i < Math.min(n + 1, 6); i++) tone([784, 880, 1047, 1175, 1319, 1568][i], 0.14, 'triangle', 0.12, 0, 0.08 + i * 0.06); },
   goal: () => [0, 0.08, 0.16].forEach((d, i) => tone([1047, 1319, 1568][i], 0.2, 'triangle', 0.16, 0, d)),

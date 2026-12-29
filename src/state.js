@@ -8,8 +8,8 @@ export const S = {
   curW: 0, LEVELS: CHAINS[0], MAX: CHAINS[0].length - 1,
   BOX: { l: 14, r: 386, t: 160, b: 600 },     // kap (bölüme göre daralabilir)
 
-  // ekran: 'map' | 'play' | 'win' | 'fail' | 'end' (tüm bölümler bitti)
-  state: 'map', stageIdx: 0, stage: STAGES[0],
+  // ekran: 'intro' (yapımcı açılışı) | 'menu' | 'map' | 'play' | 'win' | 'fail' | 'end' (tüm bölümler bitti)
+  state: 'intro', stageIdx: 0, stage: STAGES[0],
 
   // bölüm içi
   bodies: [], particles: [], cur: 0, next: 0, aimX: W / 2, cooldown: 0,
@@ -25,6 +25,12 @@ export const S = {
   idleT: 0, idleX: 0, hint: null,              // bekleyen oyuncuya gösterilen hayvan
   wonStars: 0, failReason: 'time', lastTick: 0, pressing: false,
   time: 0,                                     // toplam geçen süre (animasyonlar için)
+
+  // ana menü
+  menuT: 0, menuSel: 1, menuPress: -1,         // seçili kart (klavye), basılan kart
+
+  // his: ekran sarsıntısı ve birleşme halkaları (sadece çizim)
+  shake: 0, rings: [],
 
   // sonsuz mod
   score: 0, bestAtStart: 0, record: false,     // puan, el başındaki rekor, bu elde rekor kırıldı mı
@@ -42,7 +48,7 @@ export const S = {
   lang: 'en',
 
   // kayıt
-  save: { stars: STAGES.map(() => 0), seen: CHAINS.map(() => 1), best: 0 },
+  save: { stars: STAGES.map(() => 0), seen: CHAINS.map(() => 1), best: 0, opt: { music: true, sfx: true, vib: true } },
 };
 
 // Hangi dünyanın hayvanları çizilecek / seslendirilecek

@@ -5,7 +5,8 @@ import { S, useWorld } from './state.js';
 import { YT } from './sdk.js';
 import { unlockAudio, animalSound, setPaused, setAudioOn } from './audio.js';
 import { loadSave, writeSave, unlockedUpTo } from './save.js';
-import { startStage, startEndless, toMap, toEnd, drop, update, win as forceWin } from './game.js';
+import { startStage, startEndless, toMap, toMenu, toEnd, drop, update, win as forceWin } from './game.js';
+import { updateMusic } from './music.js';
 import { render } from './render.js';
 import { pathX, nodeY, focusScroll } from './map.js';
 import { initInput } from './input.js';
@@ -26,12 +27,12 @@ if (YT) {
   YT.system.onResume(() => halt(false));
   YT.system.getLanguage().then((l) => { S.lang = String(l).slice(0, 2); }).catch(() => {});
   addEventListener('error', () => YT.health.logError());
-}
+} else S.lang = (navigator.language || 'en').slice(0, 2);   // YouTube'da dil sadece SDK'dan okunur
 
 // ---------- Android uygulaması buradan konuşur (android/): geri tuşu ve arka plana geçiş ----------
 if (!YT) window.__app = {
   halt,
-  back() { if (!S.ready || S.state === 'map') return false; toMap(); return true; },   // false: uygulama kapansın
+  back() { if (!S.ready || S.state === 'intro' || S.state === 'menu') return false; if (S.state === 'map') toMenu(); else toMap(); return true; },   // false: uygulama kapansın
 };
 
 // ---------- Test kancası: tarayıcı konsolundan oyunu sürmek için; YouTube'da kapalı ----------
@@ -45,6 +46,7 @@ if (!YT) window.__game = {
   get scroll() { return S.mapScroll; },
   start(i) { S.help = 0; startStage(i); },                 // ek süre yardımı olmadan (bot ölçümü bozulmasın)
   endless() { startEndless(); }, get score() { return S.score; }, get best() { return S.save.best; },
+  menu() { toMenu(); },
   retry() { startStage(S.stageIdx); },                    // tekrar düğmesi gibi: yardım korunur
   get combo() { return S.combo; }, get hint() { return S.hint && { x: S.hint.x, y: S.hint.y, L: S.hint.L }; }, toMap() { toMap(); }, end() { toEnd(); }, halt,
   win() { S.prog = S.stage.goals.map((g) => g.n); S.cages.forEach((c) => { c.done = true; }); S.bodies = []; forceWin(); },   // akış testi
@@ -56,19 +58,17 @@ if (!YT) window.__game = {
 };
 
 // ---------- Döngü ----------
-let firstFrame = true;
+let firstFrame = true, readySent = false;
 function frame(t) {
   const dt = Math.min(0.033, (t - last) / 1000); last = t;
-  if (!S.paused) update(dt);
+  if (!S.paused) { update(dt); updateMusic(); }
   render();
   if (firstFrame) { firstFrame = false; if (YT) YT.game.firstFrameReady(); }
+  if (YT && !readySent && S.ready && S.state !== 'intro') { readySent = true; YT.game.gameReady(); }   // açılış bitti, menü dokunulabilir
   raf = requestAnimationFrame(frame);
 }
 raf = requestAnimationFrame(frame);
-// kayıt okununca harita açılır; gameReady, ilk kare bildirildikten ve harita dokunulabilir olduktan sonra gider
+// kayıt okunana kadar açılış logosu bekler
 loadSave().then(() => {
   S.mapScroll = focusScroll(unlockedUpTo()); S.ready = true;
-  if (!YT) return;
-  if (firstFrame) { firstFrame = false; render(); YT.game.firstFrameReady(); }
-  YT.game.gameReady();
 });

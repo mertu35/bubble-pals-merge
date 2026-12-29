@@ -34,6 +34,7 @@ export function updatePowers(dt, onGrow) {
     p.t += dt;
     if (!p.fired && p.t >= WAIT) {
       p.fired = true; sfx.power(p.type);
+      if (p.type === 'hop') S.shake = 7;
       if (p.type === 'hop') for (const b of S.bodies) { b.vy -= 300 + Math.random() * 90; b.vx += (Math.random() - 0.5) * 150; b.sv -= 4; }
       if (p.type === 'fetch') {
         const pair = bestPair(p.b);
