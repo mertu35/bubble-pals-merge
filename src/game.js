@@ -1,6 +1,6 @@
 // Oyun kuralları: bölüm başlatma, bırakma, birleşme, kazanma/kaybetme, zaman akışı, butonlar
 
-import { W, FULL_W, HOVER_Y, SUBSTEPS, DANGER_TIME, COMBO_TIME, HINT_AFTER, HINT_LATE, DROP_GAP, HELP_STEP, HELP_MAX, STAR_AT, PERFECT, starX } from './config.js';
+import { W, FULL_W, HOVER_Y, STICKER_TIME, SUBSTEPS, DANGER_TIME, COMBO_TIME, HINT_AFTER, HINT_LATE, DROP_GAP, HELP_STEP, HELP_MAX, STAR_AT, PERFECT, starX } from './config.js';
 import { STAGES, ENDLESS, worldOf, pegAt } from './data.js';
 import { S, useWorld } from './state.js';
 import { V } from './view.js';
@@ -10,6 +10,8 @@ import { sfx, animalSound, haptic } from './audio.js';
 import { writeSave, totalStars, allDone, unlockedUpTo } from './save.js';
 import { focusScroll, updateMap, pathX, nodeY, WALK_WAIT, WALK_TIME } from './map.js';
 import { menuButtons } from './menu.js';
+import { albumButtons, worldButtons, updateAlbum } from './album.js';
+import { collect } from './stickers.js';
 import { updateIntro } from './intro.js';
 import { YT } from './sdk.js';
 
@@ -18,11 +20,10 @@ function randLevel() {
   const p = s.pools ? s.pools.filter(([n]) => S.dropCount >= n).pop()[1] : s.pool;
   return p[Math.floor(Math.random() * p.length)];
 }
-// Sonsuz mod: açık dünyalar sırayla gelir (her elde başka hayvanlar, başka güç)
-export function startEndless() {
-  const open = worldOf(unlockedUpTo()) + 1;
+// Sonsuz mod: oyuncunun seçtiği dünyada; seçilmediyse en son açılan dünya
+export function startEndless(world = worldOf(unlockedUpTo())) {
   S.score = 0; S.bestAtStart = S.save.best; S.record = false;
-  startStage(-1, ENDLESS, (open - 1 + S.endlessRun++) % open);
+  startStage(-1, ENDLESS, world);
 }
 function addScore(x, y, L, direct) {           // büyük hayvan çok puan; kombo ve tam isabet katlar
   const n = L * (L + 1) * 5 * Math.min(5, S.combo) * (direct ? 2 : 1);
@@ -41,7 +42,7 @@ export function startStage(i, stage = STAGES[i], world = worldOf(i)) {
   if (k !== 1) S.LEVELS = S.LEVELS.map((l) => ({ ...l, r: l.r * k }));
   const w = S.stage.w || FULL_W;
   S.BOX = { l: W / 2 - w / 2, r: W / 2 + w / 2, t: 160, b: 600 };
-  S.particles = []; S.powers = []; S.rings = []; S.shake = 0;
+  S.particles = []; S.powers = []; S.rings = []; S.shake = 0; S.stickers = [];
   // köşelerde hazır bekleyen hayvanlar: [x, seviye]
   S.bodies = (S.stage.start || []).map(([x, L]) => ({ x, y: S.BOX.b - S.LEVELS[L].r, vx: 0, vy: 0, a: 0, w: 0, L, r: S.LEVELS[L].r, age: 0, dead: false, sq: 0, sv: 0, ph: Math.random() * 3.4 }));
   S.prog = S.stage.goals.map(() => 0); S.heard = new Set(S.stage.items.map((g) => g.L));
@@ -56,6 +57,7 @@ export function startStage(i, stage = STAGES[i], world = worldOf(i)) {
   S.state = 'play';
 }
 export function toMap() {
+  if (S.albumDirty) writeSave();
   if (S.stage.endless && S.state !== 'menu') { toMenu(); return; }   // sonsuz moddan çıkan menüye döner
   S.state = 'map'; S.overT = 0; S.particles = []; S.floats = []; S.mapVel = 0;
   S.mapScroll = focusScroll(S.stageIdx);
@@ -65,7 +67,7 @@ export function toMap() {
 }
 
 export function toMenu() {
-  if (S.stage.endless && S.record) writeSave();
+  if (S.albumDirty || (S.stage.endless && S.record)) writeSave();
   S.state = 'menu'; S.menuPress = -1; S.particles = []; S.floats = []; S.walk = null;
 }
 
@@ -82,6 +84,7 @@ export function drop() {
   const jitter = (Math.random() - 0.5) * 1.5;
   S.bodies.push({ x: clampX(S.aimX, S.cur) + jitter, y: HOVER_Y, vx: 0, vy: 0, a: 0, w: 0, L: S.cur, r: S.LEVELS[S.cur].r, age: 0, fresh: true, dead: false, sq: 0, sv: 0, ph: Math.random() * 3.4 });
   if (S.stage.endless) S.combo = S.comboT = 0;   // puan katlayan kombo tek atışın zinciridir, hızlı yağdırmak sayılmaz
+  if (S.cur === 0) collect(0, clampX(S.aimX, 0), HOVER_Y);   // en küçük hayvan birleşerek doğmaz, bırakılınca sayılır
   S.dropCount++; S.started = true; S.introT = 99; S.idleT = 0; S.hint = null;
   if (S.stage.cost) { S.costFx = { from: S.timeLeft, t: 0 }; S.timeLeft -= S.stage.cost; }   // her atış süreden bir parça yer
   S.cur = S.next; S.next = randLevel();
@@ -157,6 +160,7 @@ function perfect(x, y) {
 
 // Yeni bir hayvan ortaya çıktı (birleşme ya da büyütme): hedefe say, sesini çıkar
 function born(x, y, L) {
+  collect(L, x, y);
   if (L > S.save.seen[S.curW]) S.save.seen[S.curW] = L;
   burst(x, y, S.LEVELS[L].c, 10 + L * 2, 160 + L * 15);
   S.rings.push({ x, y, r: S.LEVELS[L].r, t: 0 });
@@ -233,6 +237,7 @@ export function update(dt) {
   S.introT += dt;
 
   if (S.state === 'intro') updateIntro(dt);
+  if (S.state === 'album') updateAlbum(dt);
   if (S.state === 'map') updateMap(dt);
   if (S.state === 'map' && S.walk && (S.walk.t += dt) > WALK_WAIT + WALK_TIME) {   // yıldız vardı: kilit açılır
     const i = S.walk.from + 1; S.walk = null;
@@ -303,6 +308,11 @@ export function update(dt) {
   S.shake = S.shake < 0.2 ? 0 : S.shake * Math.pow(0.002, dt);
   for (const r of S.rings) r.t += dt;
   S.rings = S.rings.filter((r) => r.t < 0.35);
+  if (S.stickers.length) {                       // sırayla uçarlar
+    const q = S.stickers[0];
+    if (!q.t) { sfx.sticker(); if (q.done) { confetti(); sfx.goal(); } }
+    if ((q.t += dt) > STICKER_TIME) S.stickers.shift();
+  }
   for (const f of S.floats) { f.t += dt; f.y -= 45 * dt; }
   S.floats = S.floats.filter((f) => f.t < 1);
   for (const p of S.particles) { p.t += dt; p.vy += 500 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
@@ -312,6 +322,8 @@ export function update(dt) {
 // ---------- Butonlar (çizim ve dokunma aynı listeyi kullanır) ----------
 export function buttons() {
   if (S.state === 'menu') return menuButtons();
+  if (S.state === 'album') return albumButtons();
+  if (S.state === 'worlds') return worldButtons();
   if (S.state === 'map' || S.state === 'intro') return [];
   if (S.state === 'play') return [{ x: 30, y: 54 + V.hud, r: 22, act: toMap }];
   if (S.overT < 0.6) return [];
@@ -324,6 +336,6 @@ export function buttons() {
   }
   return [
     { x: W / 2 - 95, y: 470, r: 34, act: toMap, icon: 'home' },
-    { x: W / 2 + 20, y: 470, r: 52, act: S.stage.endless ? startEndless : () => startStage(S.stageIdx), icon: 'retry', main: true },
+    { x: W / 2 + 20, y: 470, r: 52, act: S.stage.endless ? () => startEndless(S.curW) : () => startStage(S.stageIdx), icon: 'retry', main: true },
   ];
 }

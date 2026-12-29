@@ -32,7 +32,7 @@ if (YT) {
 // ---------- Android uygulaması buradan konuşur (android/): geri tuşu ve arka plana geçiş ----------
 if (!YT) window.__app = {
   halt,
-  back() { if (!S.ready || S.state === 'intro' || S.state === 'menu') return false; if (S.state === 'map') toMenu(); else toMap(); return true; },   // false: uygulama kapansın
+  back() { if (!S.ready || S.state === 'intro' || S.state === 'menu') return false; if (['map', 'album', 'worlds'].includes(S.state)) toMenu(); else toMap(); return true; },   // false: uygulama kapansın
 };
 
 // ---------- Test kancası: tarayıcı konsolundan oyunu sürmek için; YouTube'da kapalı ----------
@@ -45,7 +45,7 @@ if (!YT) window.__game = {
   get starLost() { return S.starLost.slice(); }, get failReason() { return S.failReason; },
   get scroll() { return S.mapScroll; },
   start(i) { S.help = 0; startStage(i); },                 // ek süre yardımı olmadan (bot ölçümü bozulmasın)
-  endless() { startEndless(); }, get score() { return S.score; }, get best() { return S.save.best; },
+  endless(w) { startEndless(w); }, get score() { return S.score; }, get best() { return S.save.best; },
   menu() { toMenu(); },
   retry() { startStage(S.stageIdx); },                    // tekrar düğmesi gibi: yardım korunur
   get combo() { return S.combo; }, get hint() { return S.hint && { x: S.hint.x, y: S.hint.y, L: S.hint.L }; }, toMap() { toMap(); }, end() { toEnd(); }, halt,

@@ -1,10 +1,12 @@
 // Çizim: tuval, hayvan görselleri, yardımcı şekiller, oyun ve sonuç ekranları
 
-import { W, H, HOVER_Y, STAR_AT, starX, EMOJI_FONT, FENCE_R } from './config.js';
+import { W, H, HOVER_Y, STICKER_TIME, STAR_AT, starX, EMOJI_FONT, FENCE_R } from './config.js';
 import { CHAINS, STAGES, WORLDS, pegAt, POWERS } from './data.js';
 import { S, useWorld } from './state.js';
 import { V, measureView } from './view.js';
 import { PULL_R } from './powers.js';
+import { renderAlbum, renderWorlds } from './album.js';
+import { pageDone } from './stickers.js';
 import { ART, PAD, drawArt, drawIcon } from './art.js';
 import { sceneImage } from './scenery.js';
 import { buttons, clampX } from './game.js';
@@ -37,14 +39,16 @@ function resize() {
 }
 
 // size: resmin piksel kenarı. Ekrandaki boyuna yakın üretilir; her karede dev resim küçültmek oyunu kasar.
-const makeSprite = (lv, mood, size) => {
+const makeSprite = (lv, mood, size, gold) => {
   const s = size, SPR_K = s / (lv.r * 2 * PAD);
   const c = document.createElement('canvas');
   c.width = c.height = s;
   const g = c.getContext('2d');
   if (ART[lv.e]) {                               // kendi çizimimiz
     g.translate(s / 2, s / 2); g.scale(lv.r * SPR_K, lv.r * SPR_K);
-    drawArt(g, lv.e, mood);
+    if (gold) for (const [w, c] of [[0.3, '#C98A12'], [0.2, '#FFD34D']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.stroke(); }   // sayfası tamam: altın çerçeve
+    drawArt(g, lv.e, mood === 'shadow' ? 'open' : mood);
+    if (mood === 'shadow') { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#A9A6B8'; g.fillRect(-2, -2, 4, 4); }   // albümde henüz yapılmamış
     return c;
   }
   const R = lv.r * SPR_K, lw = 3 * SPR_K;        // çizimi henüz olmayanlar: emoji
@@ -63,11 +67,12 @@ const makeSprite = (lv, mood, size) => {
 const SPRITES = new Map();
 let spritePx = 0;                                 // saklanan toplam piksel
 function sprite(L, r, mood = 'open') {
-  const step = Math.ceil(Math.log2(Math.max(8, r * 2 * PAD * px)) * 4), key = `${S.curW}/${L}/${mood}/${step}`;
+  const gold = mood !== 'shadow' && pageDone(S.curW);
+  const step = Math.ceil(Math.log2(Math.max(8, r * 2 * PAD * px)) * 4), key = `${S.curW}/${L}/${mood}/${step}/${gold}`;
   let c = SPRITES.get(key);
   if (!c) {
     if (spritePx > 2e7) { SPRITES.clear(); spritePx = 0; }   // en çok ~80 MB
-    c = makeSprite(CHAINS[S.curW][L], mood, Math.ceil(2 ** (step / 4)));
+    c = makeSprite(CHAINS[S.curW][L], mood, Math.ceil(2 ** (step / 4)), gold);
     spritePx += c.width * c.height; SPRITES.set(key, c);
   }
   return c;
@@ -284,6 +289,23 @@ function drawFloats() {
     ctx.fillStyle = ['#FF9F1C', '#FF6B6B', '#C77DFF'][Math.min(2, f.n - 2)]; ctx.fillText('×' + f.n, f.x, f.y);
   }
   ctx.globalAlpha = 1;
+}
+// Albüme yeni hayvan: çıkartma doğduğu yerde belirir, sonra alttaki şeritte kendi yerine uçar
+function drawSticker() {
+  const q = S.stickers[0]; if (!q || !q.t) return;
+  const k = q.t / STICKER_TIME, fly = Math.max(0, (k - 0.6) / 0.4), e = fly * fly, st = (W - 20) / S.LEVELS.length;
+  const x0 = Math.max(70, Math.min(W - 70, q.x)), y0 = Math.max(200, q.y - 58), x = x0 + (10 + st * (q.L + 0.5) - x0) * e, y = y0 + (630 + V.foot - y0) * e;
+  const pop = Math.min(1, q.t / 0.18), s = (pop + Math.sin(pop * Math.PI) * 0.25) * (1 - 0.65 * e);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.08 + fly * 0.5); ctx.scale(s, s);
+  ctx.beginPath(); ctx.arc(0, 0, 35, 0, 7); ctx.fillStyle = q.done ? '#FFC93C' : '#FFFFFF'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(60,50,80,0.25)'; ctx.stroke();
+  drawAnimal(q.L, 0, 0, 23, 1, 'happy');
+  if (!fly) {
+    const t = S.lang === 'tr' ? 'Yeni!' : 'New!';
+    ctx.font = '900 18px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    roundRect(-31, 25, 62, 26, 13); ctx.fillStyle = '#FF5A5A'; ctx.fill(); ctx.fillStyle = '#FFFFFF'; ctx.fillText(t, 0, 39);
+  }
+  ctx.restore();
 }
 // Balon: içinde kurtarılacak hayvan
 export function drawBubble(x, y, r) {
@@ -558,6 +580,8 @@ export function render() {
   if (S.state === 'intro') { if (introFading()) renderMenu(); renderIntro(ctx); return; }   // sonunda menüye söner
   if (S.state === 'menu') renderMenu();
   else if (S.state === 'map') renderMap();
+  else if (S.state === 'album') renderAlbum();
+  else if (S.state === 'worlds') renderWorlds();
   else if (S.state === 'end') renderEnd();
   else {
     ctx.save();                                       // büyük birleşmede kap hafifçe sarsılır
@@ -572,5 +596,6 @@ export function render() {
     ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 7); ctx.fill();
   }
   ctx.globalAlpha = 1;
+  if (S.state === 'play' || S.state === 'win') drawSticker();
   if (S.state === 'play') drawFloats();   // parçacıkların üstünde, okunaklı
 }

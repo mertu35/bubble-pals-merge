@@ -8,6 +8,7 @@ import { STAGES } from './data.js';
 import { unlockedUpTo } from './save.js';
 import { buttons, startStage, toMap, toMenu, toEnd, drop, clampX } from './game.js';
 import { skipIntro } from './intro.js';
+import { albumDown, albumMove, albumUp, albumCancel, turnPage } from './album.js';
 import { unlockAudio, sfx } from './audio.js';
 
 function toLocal(e) {
@@ -42,6 +43,7 @@ cv.addEventListener('pointerdown', (e) => {
   }
   const b = hitButton(p);
   if (b) { sfx.tap(); b.act(); return; }
+  if (S.state === 'album') { albumDown(p); try { cv.setPointerCapture(e.pointerId); } catch (_) {} return; }
   if (S.state !== 'play') return;
   S.introT = Math.max(S.introT, 1.2 + (S.stage.items.length - 1) * 0.7);   // hedef penceresini dokununca hızla kapat
   S.pressing = true; S.aimX = p.x;
@@ -50,6 +52,7 @@ cv.addEventListener('pointerdown', (e) => {
 cv.addEventListener('pointermove', (e) => {
   if (activeId !== null && activeId !== e.pointerId) return;
   const p = toLocal(e);
+  if (S.state === 'album') { albumMove(p); return; }
   if (S.state === 'map' && drag.on) {
     if (!drag.moved) {
       if (Math.abs(p.y - drag.y0) <= TAP_SLOP) return;
@@ -72,6 +75,7 @@ cv.addEventListener('pointerup', (e) => {
     if (b && b.w && b.sel === press) { sfx.tap(); b.act(); }
     return;
   }
+  if (S.state === 'album') { albumUp(toLocal(e)); return; }
   if (S.state === 'map' && drag.on) {
     drag.on = false;
     if (!drag.moved) {
@@ -85,7 +89,7 @@ cv.addEventListener('pointerup', (e) => {
   if (S.pressing) { S.aimX = toLocal(e).x; drop(); }
   S.pressing = false;
 });
-cv.addEventListener('pointercancel', () => { S.pressing = false; drag.on = false; drag.node = -1; activeId = null; S.menuPress = -1; });
+cv.addEventListener('pointercancel', () => { S.pressing = false; drag.on = false; drag.node = -1; activeId = null; S.menuPress = -1; albumCancel(); });
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('wheel', (e) => {
   if (S.state !== 'map') return;
@@ -98,8 +102,9 @@ addEventListener('keydown', (e) => {
   if (S.halted || !S.ready) return;
   const ok = e.key === 'Enter' || e.key === ' ';
   if (S.state === 'intro') { skipIntro(); return; }
-  if (S.state === 'menu' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { S.menuSel = e.key === 'ArrowUp' ? 0 : 1; return; }
-  if (e.key === 'Escape' && (S.state === 'map' || S.state === 'menu')) { if (S.state === 'map') { sfx.tap(); toMenu(); } return; }
+  if (S.state === 'menu' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { S.menuSel = Math.max(0, Math.min(2, S.menuSel + (e.key === 'ArrowUp' ? -1 : 1))); return; }
+  if (e.key === 'Escape' && ['map', 'menu', 'album', 'worlds'].includes(S.state)) { if (S.state !== 'menu') { sfx.tap(); toMenu(); } return; }
+  if (S.state === 'album') { if (e.key === 'ArrowLeft') turnPage(-1); if (e.key === 'ArrowRight') turnPage(1); return; }
   if (S.state === 'map') {
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { S.mapGoal = null; S.mapScroll = clampScroll(S.mapScroll + (e.key === 'ArrowUp' ? 60 : -60)); }
     if (ok && !e.repeat) { unlockAudio(); sfx.tap(); startStage(unlockedUpTo()); }

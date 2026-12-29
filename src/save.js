@@ -3,6 +3,7 @@
 import { S } from './state.js';
 import { STAGES, CHAINS } from './data.js';
 import { YT } from './sdk.js';
+import { fillFromProgress } from './stickers.js';
 
 const KEY = 'hb_save2';
 let loaded = false;                                // bulut kaydı okunmadan yazmak yasak: eskisini ezer
@@ -16,6 +17,11 @@ function merge(s) {
     const seen = Array.isArray(d.seen) ? d.seen : d.seen ? [d.seen] : [];   // sayı: eski kayıt biçimi
     S.save.seen = CHAINS.map((_, k) => Math.max(1, S.save.seen[k], seen[k] | 0));
     S.save.best = Math.max(S.save.best, Math.floor(+d.best) || 0);   // sonsuz mod rekoru
+    const al = Array.isArray(d.album) ? d.album : [];
+    S.save.album = S.save.album.map((a, k) => a.map((n, L) => Math.max(n, Math.min(9999, Math.floor(+(al[k] || [])[L]) || 0))));
+    const fr = Array.isArray(d.fresh) ? d.fresh : [];
+    S.save.fresh = [...new Set([...S.save.fresh, ...fr])].filter((id) => Number.isInteger(id) && id >= 0 && S.save.album[Math.floor(id / 10)]?.[id % 10] > 0);
+    fillFromProgress();
     for (const k of Object.keys(S.save.opt)) if (typeof (d.opt || {})[k] === 'boolean') S.save.opt[k] = d.opt[k];
   } catch (e) {}
 }
@@ -25,6 +31,7 @@ const load = () => loading || (loading = YT.game.loadData()
   .then(() => { loading = null; return loaded; }));
 
 export async function writeSave() {
+  S.albumDirty = false;
   if (!YT) { try { localStorage.setItem(KEY, JSON.stringify(S.save)); } catch (e) {} return; }
   try { if (loaded || await load()) await YT.game.saveData(JSON.stringify(S.save)); } catch (e) {}
 }

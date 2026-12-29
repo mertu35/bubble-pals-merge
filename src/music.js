@@ -33,7 +33,7 @@ export function playStep(s, n, t) {
 export function updateMusic() {
   const now = musicClock();
   if (now === null) return;
-  const want = S.state === 'play' ? 'w' + S.curW : S.state === 'menu' || S.state === 'map' ? 'menu' : null;   // sonuç ekranında susar
+  const want = S.state === 'play' ? 'w' + S.curW : ['menu', 'map', 'album', 'worlds'].includes(S.state) ? 'menu' : null;   // sonuç ekranında susar
   if (want !== song) { song = want; step = 0; nextT = now + 0.12; }
   if (!song || !S.save.opt.music) { nextT = now + 0.05; return; }
   if (nextT < now) nextT = now + 0.05;                              // sekme uyuduysa kaçırılan notaları yığma

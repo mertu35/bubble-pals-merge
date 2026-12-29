@@ -8,7 +8,7 @@ export const S = {
   curW: 0, LEVELS: CHAINS[0], MAX: CHAINS[0].length - 1,
   BOX: { l: 14, r: 386, t: 160, b: 600 },     // kap (bölüme göre daralabilir)
 
-  // ekran: 'intro' (yapımcı açılışı) | 'menu' | 'map' | 'play' | 'win' | 'fail' | 'end' (tüm bölümler bitti)
+  // ekran: 'intro' (yapımcı açılışı) | 'menu' | 'map' | 'album' | 'worlds' (sonsuzda dünya seçimi) | 'play' | 'win' | 'fail' | 'end' (tüm bölümler bitti)
   state: 'intro', stageIdx: 0, stage: STAGES[0],
 
   // bölüm içi
@@ -34,7 +34,10 @@ export const S = {
 
   // sonsuz mod
   score: 0, bestAtStart: 0, record: false,     // puan, el başındaki rekor, bu elde rekor kırıldı mı
-  endlessRun: 0,                               // her elde sıradaki açık dünya gelsin
+
+  // albüm
+  stickers: [],                                // uçan "Yeni!" çıkartmaları: { L, x, y, t, done }
+  albumDirty: false,                           // kaydedilmemiş albüm değişikliği
 
   // harita kaydırma
   walk: null,                                  // yeni kilit açılışı: { from, t } yıldız from -> from+1 yürür
@@ -48,7 +51,10 @@ export const S = {
   lang: 'en',
 
   // kayıt
-  save: { stars: STAGES.map(() => 0), seen: CHAINS.map(() => 1), best: 0, opt: { music: true, sfx: true, vib: true } },
+  save: { stars: STAGES.map(() => 0), seen: CHAINS.map(() => 1), best: 0,
+    album: CHAINS.map((c) => c.map(() => 0)),   // her hayvan kaç kez yapıldı
+    fresh: [],                                  // albümde henüz bakılmamış yeniler: dünya*10 + hayvan
+    opt: { music: true, sfx: true, vib: true } },
 };
 
 // Hangi dünyanın hayvanları çizilecek / seslendirilecek

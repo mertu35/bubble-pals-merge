@@ -227,6 +227,7 @@ export function haptic(p) { if (canVibrate && S.save.opt.vib && !S.paused) { try
 
 let lastHit = 0;
 export const sfx = {
+  sticker() { [880, 1320, 1760].forEach((f, i) => voice({ type: 'sine', f: [[0, f], [1, f * 1.02]], dur: 0.16, vol: 0.13, atk: 0.005 }, i * 0.07)); },   // albüme yeni hayvan
   // 81 Game Studio açılış akoru: [başlama, frekans, sönme, güç] (Offlineokey/tools/uret_studyo_acilis.py ile aynı)
   studio: () => {
     if (!actx || actx.state !== 'running' || !S.audioOn || S.paused) return;   // tarayıcı sesi kilitliyken sıraya koyma, sonra çalar

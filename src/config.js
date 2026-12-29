@@ -26,3 +26,4 @@ export const STAR_AT = [0.45, 0.2];
 export const starX = (ratio) => 17 + (W - 34) * ratio;
 
 export const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+export const STICKER_TIME = 1.5;                   // "Yeni!" çıkartmasının süresi (sn)

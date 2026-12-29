@@ -7,19 +7,22 @@ import { V } from './view.js';
 import { ctx, background, roundRect, drawAnimal, drawStar, circleBtn, iconEndless } from './render.js';
 import { drawIcon } from './art.js';
 import { drawCredit } from './intro.js';
-import { startEndless, toMap } from './game.js';
+import { toMap } from './game.js';
+import { pickEndless, toAlbum, iconAlbum } from './album.js';
+import { albumCount, TOTAL } from './stickers.js';
 import { unlockedUpTo, totalStars, writeSave } from './save.js';
 import { applyVolume, canVibrate, haptic } from './audio.js';
 
-const TEXT = { en: ['Endless', 'Adventure'], tr: ['Sonsuz', 'Macera'] };
+const TEXT = { en: ['Endless', 'Adventure', 'Album'], tr: ['Sonsuz', 'Macera', 'Albüm'] };
 const toggle = (k) => () => { S.save.opt[k] = !S.save.opt[k]; applyVolume(); if (k === 'vib') haptic(30); writeSave(); };
 
 export function menuButtons() {
   const opts = ['music', 'sfx', ...(canVibrate ? ['vib'] : [])];
   return [
-    { x: W / 2, y: 335 + V.hud * 0.15, w: 320, h: 100, act: startEndless, sel: 0, main: S.menuSel === 0 },
-    { x: W / 2, y: 452 + V.foot * 0.1, w: 320, h: 100, act: () => { S.stageIdx = unlockedUpTo(); toMap(); }, sel: 1, main: S.menuSel === 1 },
-    ...opts.map((k, i) => ({ x: W / 2 + (i - (opts.length - 1) / 2) * 66, y: 552 + V.foot * 0.4, r: 23, act: toggle(k), opt: k })),
+    { x: W / 2, y: 324 + V.hud * 0.15, w: 320, h: 88, act: pickEndless, sel: 0, main: S.menuSel === 0 },
+    { x: W / 2, y: 424 + V.foot * 0.05, w: 320, h: 88, act: () => { S.stageIdx = unlockedUpTo(); toMap(); }, sel: 1, main: S.menuSel === 1 },
+    { x: W / 2, y: 512 + V.foot * 0.2, w: 320, h: 58, act: toAlbum, sel: 2, main: S.menuSel === 2 },
+    ...opts.map((k, i) => ({ x: W / 2 + (i - (opts.length - 1) / 2) * 66, y: 573 + V.foot * 0.45, r: 21, act: toggle(k), opt: k })),
   ];
 }
 function title(text, y, size, colors, phase) {
@@ -54,8 +57,8 @@ function card(b, fill, edge, icon, label, info) {
   if (b.main) { roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 30); ctx.lineWidth = 4; ctx.strokeStyle = '#FFFFFF'; ctx.stroke(); }
   icon(-b.w / 2 + 60, 0, 36);
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#FFFFFF';
-  ctx.font = '900 34px system-ui,sans-serif'; ctx.fillText(label, -42, -14);
-  info(-32, 24);
+  if (b.h < 70) { ctx.font = '900 26px system-ui,sans-serif'; ctx.fillText(label, -42, 1); info(76, 0); }   // ince kart: tek satır
+  else { ctx.font = '900 34px system-ui,sans-serif'; ctx.fillText(label, -42, -14); info(-32, 22); }
   ctx.restore();
 }
 function optButton(b) {
@@ -83,12 +86,14 @@ export function renderMenu() {
     const hop = Math.max(0, Math.sin(S.time * 3 - i * 0.9));
     drawAnimal(i * 2, 56 + i * 72, 240 + V.hud * 0.35 - hop * 16, [24, 28, 32, 28, 24][i], 1, hop > 0.3 ? 'happy' : 'open');
   }
-  const [endless, adventure] = TEXT[S.lang] || TEXT.en, [a, b, ...opts] = menuButtons();
+  const [endless, adventure, album] = TEXT[S.lang] || TEXT.en, [a, b, c, ...opts] = menuButtons();
   const small = (t, x, y) => { ctx.font = 'bold 20px system-ui,sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(t, x + 18, y + 1); };
   card(a, '#A56BF0', '#7B45C4', (x, y, s) => iconEndless(x, y, s * 1.15), endless, (x, y) => { drawIcon(ctx, 'crown', x, y, 11); small(String(S.save.best), x, y); });
   card(b, '#3FBF63', '#27914A', iconRoute, adventure, (x, y) => { drawStar(x, y, 12, true); small(`${totalStars()}/${STAGES.length * 3}`, x, y); });
+  card(c, '#F49A3C', '#C46F17', (x, y) => iconAlbum(x, y, 38), album, (x, y) => small(`${albumCount()}/${TOTAL}`, x - 18, y));
+  if (S.save.fresh.length) { ctx.beginPath(); ctx.arc(c.x + c.w / 2 - 8, c.y - c.h / 2 + 6, 10 + Math.sin(S.time * 5), 0, 7); ctx.fillStyle = '#FF4D4D'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#FFF'; ctx.stroke(); }   // bakılmamış yeni hayvan
   opts.forEach(optButton);
-  const cy = 618 + V.foot * 0.75;
-  roundRect(W / 2 - 62, cy - 20, 124, 40, 20); ctx.fillStyle = 'rgba(7,71,79,0.88)'; ctx.fill();   // yapımcı imzası
-  drawCredit(ctx, W / 2, cy, 22);
+  const cy = 626 + V.foot * 0.75;
+  roundRect(W / 2 - 62, cy - 18, 124, 36, 18); ctx.fillStyle = 'rgba(7,71,79,0.88)'; ctx.fill();   // yapımcı imzası
+  drawCredit(ctx, W / 2, cy, 20);
 }
