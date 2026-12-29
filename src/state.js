@@ -37,7 +37,12 @@ export const S = {
 
   // albüm
   stickers: [],                                // uçan "Yeni!" çıkartmaları: { L, x, y, t, done }
-  albumDirty: false,                           // kaydedilmemiş albüm değişikliği
+  dirty: false,                           // kaydedilmemiş albüm ya da altın değişikliği
+
+  // güçlendiriciler (boost.js)
+  used: {},                                    // bu bölümde kaçar kez kullanıldı
+  tool: null, toolT: 0,                        // 'hammer' | 'pick': hayvan seçiliyor, oyun duruyor
+  coinFx: 0, gift: null, wonCoins: 0,          // cüzdan sallanması, açılan hediye, bu kazançtaki altın
 
   // harita kaydırma
   walk: null,                                  // yeni kilit açılışı: { from, t } yıldız from -> from+1 yürür
@@ -54,6 +59,7 @@ export const S = {
   save: { stars: STAGES.map(() => 0), seen: CHAINS.map(() => 1), best: 0,
     album: CHAINS.map((c) => c.map(() => 0)),   // her hayvan kaç kez yapıldı
     fresh: [],                                  // albümde henüz bakılmamış yeniler: dünya*10 + hayvan
+    wallet: { coins: 0, gift: 0, boost: { time: 1, hammer: 1, pick: 1, shake: 1 } },   // gift: son hediye günü (yyyymmdd)
     opt: { music: true, sfx: true, vib: true } },
 };
 

@@ -7,6 +7,7 @@ import { V, measureView } from './view.js';
 import { PULL_R } from './powers.js';
 import { renderAlbum, renderWorlds } from './album.js';
 import { pageDone } from './stickers.js';
+import { drawBoosts, drawTool, hidesStrip } from './boost.js';
 import { ART, PAD, drawArt, drawIcon } from './art.js';
 import { sceneImage } from './scenery.js';
 import { buttons, clampX } from './game.js';
@@ -100,7 +101,7 @@ export function tuneQuality(dt) {
 // ara sıra göz kırpma; ph: her hayvan farklı anda kırpsın
 const blinkMood = (ph) => ((S.time + ph) % 3.4 < 0.14 ? 'blink' : 'open');
 // sq: ezilme (+ yassı, - uzun); alt kenar yerinde kalır
-function drawAnimalRot(L, x, y, r, ang, sq = 0, mood = 'open') {
+export function drawAnimalRot(L, x, y, r, ang, sq = 0, mood = 'open') {
   ctx.save(); ctx.translate(x, y + r * sq); ctx.scale(1 + sq, 1 - sq); ctx.rotate(ang);
   const q = r * PAD;
   ctx.drawImage(sprite(L, r, mood), -q, -q, q * 2, q * 2);
@@ -484,7 +485,8 @@ function renderPlay() {
 
   // dönüşüm şeridi (alt)
   const cnt = S.LEVELS.length, st = (W - 20) / cnt;
-  for (let i = 0; i < cnt; i++) {
+  drawBoosts();
+  if (!hidesStrip()) for (let i = 0; i < cnt; i++) {
     const x = 10 + st * i + st / 2, y = 630 + V.foot;
     drawAnimal(i, x, y, st / 2 - 2, i <= S.save.seen[S.curW] ? 1 : 0.22);
     if (i === POWERS[S.curW].L) drawStar(x + st / 2 - 6, y - st / 2 + 4, 8, true);   // güçlü hayvan
@@ -525,6 +527,10 @@ function renderOverlay() {
       const pop = got ? Math.min(1, (S.overT - at) / 0.2) : 1;
       const sz = 26 * (got ? 0.6 + 0.4 * pop + (pop < 1 ? 0.3 : 0) : 1);
       drawStar(W / 2 - 70 + i * 70, 330 - (i === 1 ? 10 : 0), sz, got);
+    }
+    if (S.overT > 0.9) {                                // kazanılan altın
+      ctx.font = '900 24px system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#6B4A12';
+      const t = '+' + S.wonCoins, w = ctx.measureText(t).width; drawIcon(ctx, 'coin', W / 2 - w / 2 - 8, 381, 13); ctx.fillText(t, W / 2 - w / 2 + 12, 383);
     }
   } else if (S.stage.endless) {                        // sonsuz mod sonucu: puan büyük, altında rekor
     drawIcon(ctx, S.record ? 'crown' : 'full', W / 2, 232, S.record ? 34 * (1 + Math.sin(S.time * 5) * 0.06) : 30);
@@ -597,5 +603,5 @@ export function render() {
   }
   ctx.globalAlpha = 1;
   if (S.state === 'play' || S.state === 'win') drawSticker();
-  if (S.state === 'play') drawFloats();   // parçacıkların üstünde, okunaklı
+  if (S.state === 'play') { drawFloats(); drawTool(); }   // parçacıkların üstünde, okunaklı
 }

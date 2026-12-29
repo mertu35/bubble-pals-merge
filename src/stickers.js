@@ -16,7 +16,7 @@ export const pageNew = (k) => S.save.fresh.some((id) => Math.floor(id / 10) === 
 // Bir hayvan yapıldı. İlk kez ise "Yeni!" çıkartması bulunduğu yerden alttaki şeride uçar.
 export function collect(L, x, y) {
   const k = S.curW, a = S.save.album[k];
-  a[L] = Math.min(9999, a[L] + 1); S.albumDirty = true;
+  a[L] = Math.min(9999, a[L] + 1); S.dirty = true;
   if (a[L] === 1) {
     S.save.fresh.push(k * 10 + L);
     S.stickers.push({ L, x, y, t: 0, done: pageDone(k) });

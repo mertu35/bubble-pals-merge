@@ -12,6 +12,7 @@ import { focusScroll, updateMap, pathX, nodeY, WALK_WAIT, WALK_TIME } from './ma
 import { menuButtons } from './menu.js';
 import { albumButtons, worldButtons, updateAlbum } from './album.js';
 import { collect } from './stickers.js';
+import { boostButtons, updateBoost, addCoins, STAR_COINS, REPLAY_COINS } from './boost.js';
 import { updateIntro } from './intro.js';
 import { YT } from './sdk.js';
 
@@ -42,7 +43,7 @@ export function startStage(i, stage = STAGES[i], world = worldOf(i)) {
   if (k !== 1) S.LEVELS = S.LEVELS.map((l) => ({ ...l, r: l.r * k }));
   const w = S.stage.w || FULL_W;
   S.BOX = { l: W / 2 - w / 2, r: W / 2 + w / 2, t: 160, b: 600 };
-  S.particles = []; S.powers = []; S.rings = []; S.shake = 0; S.stickers = [];
+  S.particles = []; S.powers = []; S.rings = []; S.shake = 0; S.stickers = []; S.tool = null; S.used = {};
   // köşelerde hazır bekleyen hayvanlar: [x, seviye]
   S.bodies = (S.stage.start || []).map(([x, L]) => ({ x, y: S.BOX.b - S.LEVELS[L].r, vx: 0, vy: 0, a: 0, w: 0, L, r: S.LEVELS[L].r, age: 0, dead: false, sq: 0, sv: 0, ph: Math.random() * 3.4 }));
   S.prog = S.stage.goals.map(() => 0); S.heard = new Set(S.stage.items.map((g) => g.L));
@@ -57,7 +58,7 @@ export function startStage(i, stage = STAGES[i], world = worldOf(i)) {
   S.state = 'play';
 }
 export function toMap() {
-  if (S.albumDirty) writeSave();
+  if (S.dirty) writeSave();
   if (S.stage.endless && S.state !== 'menu') { toMenu(); return; }   // sonsuz moddan çıkan menüye döner
   S.state = 'map'; S.overT = 0; S.particles = []; S.floats = []; S.mapVel = 0;
   S.mapScroll = focusScroll(S.stageIdx);
@@ -67,7 +68,7 @@ export function toMap() {
 }
 
 export function toMenu() {
-  if (S.albumDirty || (S.stage.endless && S.record)) writeSave();
+  if (S.dirty || (S.stage.endless && S.record)) writeSave();
   S.state = 'menu'; S.menuPress = -1; S.particles = []; S.floats = []; S.walk = null;
 }
 
@@ -79,7 +80,7 @@ export function clampX(x, L) {
   return Math.max(S.BOX.l + r, Math.min(S.BOX.r - r, x));
 }
 export function drop() {
-  if (S.state !== 'play' || S.cooldown > 0) return;
+  if (S.state !== 'play' || S.cooldown > 0 || S.tool) return;
   // gözle görülmeyen minik sapma: kusursuz üst üste dizilmeyi engeller
   const jitter = (Math.random() - 0.5) * 1.5;
   S.bodies.push({ x: clampX(S.aimX, S.cur) + jitter, y: HOVER_Y, vx: 0, vy: 0, a: 0, w: 0, L: S.cur, r: S.LEVELS[S.cur].r, age: 0, fresh: true, dead: false, sq: 0, sv: 0, ph: Math.random() * 3.4 });
@@ -91,7 +92,7 @@ export function drop() {
   S.cooldown = DROP_GAP;
   sfx.drop();
 }
-function burst(x, y, color, n, speed) {
+export function burst(x, y, color, n, speed) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, s = speed * (0.4 + Math.random() * 0.8);
     S.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 80, life: 0.7 + Math.random() * 0.4,
@@ -218,6 +219,8 @@ export function win() {
   S.help = 0;
   S.wonStars = ratio >= STAR_AT[0] ? 3 : ratio >= STAR_AT[1] ? 2 : 1;
   S.opened = S.save.stars[S.stageIdx] ? -1 : S.stageIdx;
+  const extra = Math.max(0, S.wonStars - S.save.stars[S.stageIdx]);
+  S.wonCoins = extra ? extra * STAR_COINS : REPLAY_COINS; addCoins(S.wonCoins);
   if (S.wonStars > S.save.stars[S.stageIdx]) S.save.stars[S.stageIdx] = S.wonStars;
   writeSave();
   if (YT) { YT.engagement.sendScore({ value: totalStars() }).catch(() => {}); }
@@ -232,7 +235,8 @@ function fail(reason) {
 }
 
 export function update(dt) {
-  S.time += dt;
+  S.time += dt; updateBoost(dt);
+  if (S.tool && S.state === 'play') { S.toolT += dt; return; }   // hayvan seçilirken oyun durur
   if (S.cooldown > 0) S.cooldown -= dt;
   S.introT += dt;
 
@@ -325,7 +329,7 @@ export function buttons() {
   if (S.state === 'album') return albumButtons();
   if (S.state === 'worlds') return worldButtons();
   if (S.state === 'map' || S.state === 'intro') return [];
-  if (S.state === 'play') return [{ x: 30, y: 54 + V.hud, r: 22, act: toMap }];
+  if (S.state === 'play') return [{ x: 30, y: 54 + V.hud, r: 22, act: toMap }, ...boostButtons()];
   if (S.overT < 0.6) return [];
   if (S.state === 'end') return [{ x: W / 2, y: 560, r: 52, act: toMap, icon: 'play', main: true }];
   if (S.state === 'win') {

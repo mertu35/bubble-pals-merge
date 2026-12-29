@@ -32,7 +32,7 @@ if (YT) {
 // ---------- Android uygulaması buradan konuşur (android/): geri tuşu ve arka plana geçiş ----------
 if (!YT) window.__app = {
   halt,
-  back() { if (!S.ready || S.state === 'intro' || S.state === 'menu') return false; if (['map', 'album', 'worlds'].includes(S.state)) toMenu(); else toMap(); return true; },   // false: uygulama kapansın
+  back() { if (S.tool) { S.tool = null; return true; } if (!S.ready || S.state === 'intro' || S.state === 'menu') return false; if (['map', 'album', 'worlds'].includes(S.state)) toMenu(); else toMap(); return true; },   // false: uygulama kapansın
 };
 
 // ---------- Test kancası: tarayıcı konsolundan oyunu sürmek için; YouTube'da kapalı ----------

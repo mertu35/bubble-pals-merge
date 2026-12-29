@@ -10,6 +10,7 @@ import { drawCredit } from './intro.js';
 import { toMap } from './game.js';
 import { pickEndless, toAlbum, iconAlbum } from './album.js';
 import { albumCount, TOTAL } from './stickers.js';
+import { giftButton, drawWalletMenu } from './boost.js';
 import { unlockedUpTo, totalStars, writeSave } from './save.js';
 import { applyVolume, canVibrate, haptic } from './audio.js';
 
@@ -23,6 +24,7 @@ export function menuButtons() {
     { x: W / 2, y: 424 + V.foot * 0.05, w: 320, h: 88, act: () => { S.stageIdx = unlockedUpTo(); toMap(); }, sel: 1, main: S.menuSel === 1 },
     { x: W / 2, y: 512 + V.foot * 0.2, w: 320, h: 58, act: toAlbum, sel: 2, main: S.menuSel === 2 },
     ...opts.map((k, i) => ({ x: W / 2 + (i - (opts.length - 1) / 2) * 66, y: 573 + V.foot * 0.45, r: 21, act: toggle(k), opt: k })),
+    ...giftButton(),
   ];
 }
 function title(text, y, size, colors, phase) {
@@ -92,8 +94,9 @@ export function renderMenu() {
   card(b, '#3FBF63', '#27914A', iconRoute, adventure, (x, y) => { drawStar(x, y, 12, true); small(`${totalStars()}/${STAGES.length * 3}`, x, y); });
   card(c, '#F49A3C', '#C46F17', (x, y) => iconAlbum(x, y, 38), album, (x, y) => small(`${albumCount()}/${TOTAL}`, x - 18, y));
   if (S.save.fresh.length) { ctx.beginPath(); ctx.arc(c.x + c.w / 2 - 8, c.y - c.h / 2 + 6, 10 + Math.sin(S.time * 5), 0, 7); ctx.fillStyle = '#FF4D4D'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#FFF'; ctx.stroke(); }   // bakılmamış yeni hayvan
-  opts.forEach(optButton);
+  opts.filter((o) => o.opt).forEach(optButton);
   const cy = 626 + V.foot * 0.75;
   roundRect(W / 2 - 62, cy - 18, 124, 36, 18); ctx.fillStyle = 'rgba(7,71,79,0.88)'; ctx.fill();   // yapımcı imzası
   drawCredit(ctx, W / 2, cy, 20);
+  drawWalletMenu();
 }

@@ -9,6 +9,15 @@ const KEY = 'hb_save2';
 let loaded = false;                                // bulut kaydı okunmadan yazmak yasak: eskisini ezer
 let loading = null;
 
+// Cüzdan harcanınca azalır, "yüksek olan kalsın" olmaz: kayıttakine bu oturumdaki değişim eklenir
+const START = JSON.parse(JSON.stringify(S.save.wallet));
+function mergeWallet(d) {
+  const w = S.save.wallet, num = (v, or) => (Number.isFinite(v) ? Math.max(0, Math.min(99999, Math.floor(v))) : or);
+  const old = (Array.isArray(d.stars) ? d.stars : []).slice(0, STAGES.length).reduce((a, s) => a + Math.max(0, Math.min(3, s | 0)), 0) * 10;   // cüzdandan önceki yıldızların altını
+  const from = d.wallet || { coins: old, gift: 0, boost: START.boost };
+  w.coins = Math.max(0, num(from.coins, 0) + w.coins - START.coins); w.gift = Math.max(w.gift, Math.floor(+from.gift) || 0);
+  for (const k of Object.keys(w.boost)) w.boost[k] = Math.max(0, num((from.boost || {})[k], START.boost[k]) + w.boost[k] - START.boost[k]);
+}
 // Gelen kaydı eldekiyle birleştirir (yüksek olan kalır): geç gelen kayıt yeni ilerlemeyi silmez
 function merge(s) {
   try {
@@ -22,6 +31,7 @@ function merge(s) {
     const fr = Array.isArray(d.fresh) ? d.fresh : [];
     S.save.fresh = [...new Set([...S.save.fresh, ...fr])].filter((id) => Number.isInteger(id) && id >= 0 && S.save.album[Math.floor(id / 10)]?.[id % 10] > 0);
     fillFromProgress();
+    mergeWallet(d);
     for (const k of Object.keys(S.save.opt)) if (typeof (d.opt || {})[k] === 'boolean') S.save.opt[k] = d.opt[k];
   } catch (e) {}
 }
@@ -31,7 +41,7 @@ const load = () => loading || (loading = YT.game.loadData()
   .then(() => { loading = null; return loaded; }));
 
 export async function writeSave() {
-  S.albumDirty = false;
+  S.dirty = false;
   if (!YT) { try { localStorage.setItem(KEY, JSON.stringify(S.save)); } catch (e) {} return; }
   try { if (loaded || await load()) await YT.game.saveData(JSON.stringify(S.save)); } catch (e) {}
 }

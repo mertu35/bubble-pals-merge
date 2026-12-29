@@ -9,6 +9,7 @@ import { unlockedUpTo } from './save.js';
 import { buttons, startStage, toMap, toMenu, toEnd, drop, clampX } from './game.js';
 import { skipIntro } from './intro.js';
 import { albumDown, albumMove, albumUp, albumCancel, turnPage } from './album.js';
+import { toolTap } from './boost.js';
 import { unlockAudio, sfx } from './audio.js';
 
 function toLocal(e) {
@@ -41,6 +42,7 @@ cv.addEventListener('pointerdown', (e) => {
     try { cv.setPointerCapture(e.pointerId); } catch (_) {}
     return;
   }
+  if (S.state === 'play' && S.tool) { toolTap(p); return; }   // çekiç ya da seçme: hayvana dokun
   const b = hitButton(p);
   if (b) { sfx.tap(); b.act(); return; }
   if (S.state === 'album') { albumDown(p); try { cv.setPointerCapture(e.pointerId); } catch (_) {} return; }
@@ -110,7 +112,7 @@ addEventListener('keydown', (e) => {
     if (ok && !e.repeat) { unlockAudio(); sfx.tap(); startStage(unlockedUpTo()); }
     return;
   }
-  if (e.key === 'Escape') { sfx.tap(); toMap(); return; }
+  if (e.key === 'Escape') { sfx.tap(); if (S.tool) S.tool = null; else toMap(); return; }
   if (S.state !== 'play') {
     const b = ok && !e.repeat && buttons().find((q) => q.main);
     if (b) { unlockAudio(); sfx.tap(); b.act(); }

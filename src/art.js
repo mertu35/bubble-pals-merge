@@ -434,6 +434,27 @@ export const ART = {
 // ---------- Simgeler (birim ölçüde, merkez 0,0) ----------
 const box = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
 const ICON = {
+  coin: (g) => {                                  // altın: ortasında pati
+    oval(g, 0, 0, 0.92, 0.92, '#FFC93C', 0, '#C48A12', 0.14); oval(g, 0, 0, 0.66, 0.66, '#FFDF73', 0, '#E3A61F', 0.07);
+    oval(g, 0, 0.18, 0.27, 0.21, '#C48A12'); for (const [x, y] of [[-0.33, -0.06], [-0.12, -0.27], [0.12, -0.27], [0.33, -0.06]]) oval(g, x, y, 0.1, 0.12, '#C48A12');
+  },
+  hammer: (g) => {                                // oyuncak çekiç
+    g.save(); g.rotate(0.6); box(g, -0.12, -0.35, 0.24, 1.35, 0.1); g.fillStyle = '#D8A066'; g.fill(); g.strokeStyle = INK; g.lineWidth = 0.1; g.stroke();
+    box(g, -0.62, -0.95, 1.24, 0.66, 0.16); g.fillStyle = '#FF6B7D'; g.fill(); g.stroke();
+    for (const x of [-0.62, 0.38]) { box(g, x, -0.95, 0.24, 0.66, 0.1); g.fillStyle = '#FFE08A'; g.fill(); g.stroke(); } g.restore();
+  },
+  shake: (g) => {                                 // sallanan kap
+    g.save(); g.rotate(0.16); oval(g, -0.2, 0.4, 0.27, 0.27, '#FFE04F', 0, '#E9A800', 0.06); oval(g, 0.24, 0.3, 0.24, 0.24, '#FF8A7A', 0, '#B8483A', 0.06);
+    g.beginPath(); g.moveTo(-0.58, -0.5); g.lineTo(-0.58, 0.5); g.quadraticCurveTo(-0.58, 0.76, -0.34, 0.76); g.lineTo(0.34, 0.76); g.quadraticCurveTo(0.58, 0.76, 0.58, 0.5); g.lineTo(0.58, -0.5);
+    g.strokeStyle = INK; g.lineWidth = 0.14; g.lineCap = g.lineJoin = 'round'; g.stroke(); g.restore();
+    both((s) => { g.strokeStyle = '#FFF'; g.lineWidth = 0.13; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 1.02, s < 0 ? Math.PI - 0.5 : -0.5, s < 0 ? Math.PI + 0.5 : 0.5); g.stroke(); });
+  },
+  gift: (g) => {                                  // hediye kutusu
+    g.strokeStyle = INK; g.lineWidth = 0.1; g.lineJoin = 'round';
+    both((s) => oval(g, s * 0.3, -0.66, 0.3, 0.19, '#FFD93D', s * -0.4, INK, 0.09));
+    box(g, -0.72, -0.12, 1.44, 1.02, 0.12); g.fillStyle = '#FFFFFF'; g.fill(); g.stroke(); box(g, -0.88, -0.48, 1.76, 0.42, 0.12); g.fillStyle = '#FFF3C4'; g.fill(); g.stroke();
+    box(g, -0.16, -0.48, 0.32, 1.38, 0.02); g.fillStyle = '#FFC02E'; g.fill();
+  },
   hand: (g) => {                                  // beyaz eldiven, işaret parmağı yukarı (uç: 0,-1)
     const parts = () => {
       box(g, -0.19, -1, 0.38, 1.3, 0.19); g.fill(); g.stroke();
